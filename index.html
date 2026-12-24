@@ -15,7 +15,7 @@ button[aria-pressed=true],.fyll{background:var(--ink);color:var(--bg)}button:dis
 #kart{height:min(56vh,560px);background:#d8e8f0;z-index:0}
 .leaflet-container{font:inherit}.leaflet-bar a{width:44px!important;height:44px!important;line-height:46px!important;font-size:24px!important}.leaflet-popup-content{font-size:16px;margin:14px 16px}
 .nr{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#14181a;color:var(--skilt);font-weight:800;font-size:15px;padding-top:2px}
-.meg{width:26px;height:26px;border-radius:50%;background:#1458b8;border:4px solid #fff;box-shadow:0 0 0 2px #14181a}
+.nr.ul{background:#ffd21a;color:#14181a;border-color:#14181a;border-radius:6px}.meg{width:26px;height:26px;border-radius:50%;background:#1458b8;border:4px solid #fff;box-shadow:0 0 0 2px #14181a}
 #varsel{background:#d4311c;color:#fff;padding:12px 18px}#varsel button{background:#fff;color:#14181a;border-color:#fff;margin-top:8px}
 ol{list-style:none;margin:0;padding:0}ol li{border-top:1px solid var(--rule)}ol li button{display:grid;grid-template-columns:30px 1fr auto;gap:12px;width:100%;text-align:left;border:0;border-radius:0;padding:12px 0;font-weight:400;align-items:start}
 ol b{display:block}ol .km{font-weight:800;font-size:20px;text-align:right;line-height:1.1}small{color:var(--dim);font-size:15px;display:block;font-weight:400}
@@ -27,10 +27,10 @@ footer{padding:26px 18px calc(30px + env(safe-area-inset-bottom));font-size:14px
 <header><div id="turvalg" class="kn" hidden></div><h1 id="tit" aria-live="polite">Hvor skal dere?</h1><p id="und">Velg reisemål, så viser siden været der dere er, når dere er der.</p></header>
 <div id="varsel" role="alert" hidden><div id="vtekst"></div><button id="vny">Ny rute herfra</button></div>
 <div id="kart" aria-label="Kart"></div>
-<main><div class="kn"><button id="pos" aria-pressed="false">Vis hvor vi er</button><button id="stemme" aria-pressed="false">Les opp varsler</button><button id="ny">Ny rute</button><button id="hele">Hele ruten</button><button id="plan" hidden>Tilbake til planlagt rute</button></div>
+<main><div class="kn"><button id="pos" aria-pressed="false">Vis hvor vi er</button><button id="stemme" aria-pressed="false">Lyd og varsler</button><button id="ny">Ny rute</button><button id="hele">Hele ruten</button><button id="plan" hidden>Tilbake til planlagt rute</button></div>
 <p id="melding" class="dim" role="status"></p>
 <div id="innhold" hidden><h2>Foran dere</h2><ol id="liste"></ol><p id="alder" class="dim"></p><p class="dim">Siden vet ikke om veier er stengt. Sjekk <a href="https://www.vegvesen.no/trafikk">vegvesen.no/trafikk</a> eller ring 175, særlig før en ny rute over fjellet.</p></div></main>
-<footer><div class="w">Posisjonen lagres ikke på nett. Når du lager ny rute herfra, sendes startpunktet til rutetjenesten, og stedene langs ruten til Yr og Kartverket for å hente vær og kart. Bruk siden som passasjer. Skjermen må være på.<br>Vær: Yr, levert av Meteorologisk institutt og NRK. Kart, stedsnavn og høyder: © Kartverket. Rute: OSRM, © OpenStreetMap-bidragsytere.</div></footer>
+<footer><div class="w">Posisjonen lagres ikke på nett. Når du lager ny rute herfra, sendes startpunktet til rutetjenesten, og stedene langs ruten til Yr og Kartverket for å hente vær og kart. Bruk siden som passasjer. Skjermen må være på.<br>Ulykkesutsatt betyr minst fire ulykker med personskade på inntil én kilometer de siste ti årene, og klart flere enn trafikken skulle tilsi. Andre steder kan også være farlige.<br>Ulykker og trafikk: Nasjonal vegdatabank, Statens vegvesen (NLOD). Vær: Yr, levert av Meteorologisk institutt og NRK. Kart, stedsnavn og høyder: © Kartverket. Rute: OSRM, © OpenStreetMap-bidragsytere.</div></footer>
 <dialog id="dlg" aria-labelledby="dt"><form id="skjema"><h2 id="dt" style="margin-top:0">Ny rute</h2><p id="fraTekst" class="dim"></p>
 <div id="fraBoks"><label for="fra">Fra</label><input id="fra" autocomplete="off"><div class="f" id="f-fra"></div></div>
 <label for="til">Til</label><input id="til" autocomplete="off"><div class="f" id="f-til"></div>
