@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=4';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=4';import {steg,FOER,raad} from './alarm.js?v=4';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=5';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=5';import {steg,FOER,raad} from './alarm.js?v=5';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -87,6 +87,7 @@ const tale=t=>t.replace('m/s','meter i sekundet').replace(/−/g,'minus ');
 // --- rød prikk: tre pling, zoom inn på stedet, og rød til dere er ute. Så grønn, tre lette pling og zoom ut.
 const lagA=L.layerGroup().addTo(kart);let akt=[],aktTur=null,prikk=null,foerZoom=11,viserTil=0,visTm=null,gronnTm=null,strek='';
 const flyttTil=(p,z)=>{if(!kart._animatingZoom)kart.setView(p,z)};
+const GJENTA=18e4;let sistPling=0; // de tre plingene gjentas hvert tredje minutt så lenge prikken er rød
 const tittel=z=>z.type==='ulykke'?'Ulykkesutsatt strekning':NAVN[z.type];
 function slukk(){akt=[];strek='';prikk=null;lagA.clearLayers();clearTimeout(visTm);clearTimeout(gronnTm);viserTil=0;$('alarm').hidden=true}
 function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
@@ -94,7 +95,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
   if(!(der&&der.pa)){if(akt.length)slukk();return}
   if(der.km<2&&tur.avgang>na())return;
   const Z=N.filter(z=>z.fra!=null&&z.til!=null&&(z.ul||!z.note)),r=steg(akt,Z,tur.L,der),var_=akt.length;akt=r.aktive;
-  if(r.nye.length){const mest=r.nye.find(z=>z.ul)||r.nye[0];clearTimeout(gronnTm);if(!var_)foerZoom=Math.min(12,Math.max(9,kart.getZoom()));pling(false);
+  if(r.nye.length){const mest=r.nye.find(z=>z.ul)||r.nye[0];clearTimeout(gronnTm);if(!var_)foerZoom=Math.min(12,Math.max(9,kart.getZoom()));pling(false);sistPling=na();
     const avst=Math.max(0,mest.fra-der.km);if(stemme)setTimeout(()=>{const hvor=z=>z.ul?(z.sted?`, ved ${z.sted}`:''):(t=>!t?'':t.includes('–')?`, mellom ${t.replace('–',' og ')}`:`, ved ${t}`)(stedFor(z)),lengde=z=>{const k=z.til-Math.max(z.fra,der?der.km:z.fra);return k<1.5?'omtrent én kilometer':`omtrent ${n0(k)} kilometer`};
       snakk(r.nye.map(z=>{const d=der?Math.max(0,z.fra-der.km):avst,naar=d<.15?'Nå':d<1?`Om ${n0(Math.max(1,d*10))*100} meter`:`Om ${kmt(d)} kilometer`;return`${naar}${hvor(z)}: ${z.ul?`Ulykkesutsatt strekning, ${lengde(z)} lang. ${z.n} ulykker med personskade siden ${z.siden}${z.glatt?`, ${z.glatt} av dem på glatt vei`:''}`:`${NAVN[z.type]}, i ${lengde(z)}. ${tale(maal(z))}`}.`}).join(' ')+' '+raad(akt.map(z=>z.type)))},2100);
     // først stedet, så følger kartet dere mens strekningen er merket
@@ -102,6 +103,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
     clearTimeout(visTm);visTm=setTimeout(()=>{viserTil=0;if(folg&&der&&akt.length)flyttTil([der.lat,der.lon],13)},7000);$('kart').scrollIntoView({block:'nearest'})}
   if(r.ute){lagA.clearLayers();strek='';prikk=null;clearTimeout(visTm);viserTil=0;pling(true);const p=[der.lat,der.lon];prikk=L.marker(p,{icon:L.divIcon({className:'',html:'<div class="prikk gronn"></div>',iconSize:[56,56]}),interactive:false,zIndexOffset:900}).addTo(lagA);
     $('alarm').hidden=false;$('alarm').className='gronn';$('atekst').textContent='Dere er ute av det utsatte området';if(folg)kart.setView(p,foerZoom);gronnTm=setTimeout(()=>{if(!akt.length)slukk()},9000);$('araad').textContent='';knapper();return}
+  if(akt.length&&!r.nye.length&&na()-sistPling>=GJENTA){sistPling=na();pling(false)}
   if(!akt.length){if(prikk)prikk.setLatLng([der.lat,der.lon]);return}
   const s=akt.map(z=>z.fra+'-'+z.til).join();if(s!==strek){strek=s;lagA.clearLayers();prikk=null;for(const z of akt)L.polyline([vedKm(tur.L,z.fra),...tur.L.filter(q=>q[2]>z.fra&&q[2]<z.til),vedKm(tur.L,z.til)].map(q=>[q[0],q[1]]),{color:'#e0211b',weight:20,opacity:.45,interactive:false}).addTo(lagA)}
   // prikken står der strekningen begynner, og følger dere når dere er inne i den
