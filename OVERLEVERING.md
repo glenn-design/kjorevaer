@@ -96,3 +96,7 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 - Siden bytter ikke til neste planlagte tur mens dere kjører, selv om dere er mer enn tre timer forsinket.
 - Er turene borte fra nettleseren i bilen, hentes de på nytt fra bokmerket.
 - Skrifttypen lastes ved siden av, så siden starter selv om Google Fonts henger.
+
+## Versjon 20 (25.12.2026)
+- Beskjeder om at varslene ikke virker (`slag` = `vakt`) leses av mobilens stemme når Grok ikke svarer, for eksempel i en tunnel uten dekning.
+- Kjører dere av ruten, sier siden høyt at varslene ikke virker, og sier fra når dere er tilbake.

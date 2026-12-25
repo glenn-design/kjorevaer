@@ -1,5 +1,5 @@
 // Ulykkesstrekninger fra Nasjonal vegdatabank (Statens vegvesen): politiregistrerte ulykker med personskade.
-import {hav,naermest,vedKm} from './logikk.js?v=19';
+import {hav,naermest,vedKm} from './logikk.js?v=20';
 const B='https://nvdbapiles.atlas.vegvesen.no/vegobjekter/',AAR=10;
 export const punktet=w=>{const m=/(-?[\d.]+)\s+(-?[\d.]+)/.exec(w||'');return m&&[+m[1],+m[2]]};
 const linjer=w=>(w||'').match(/\(([^()]+)\)/g)?.map(s=>s.slice(1,-1).split(',').map(q=>q.trim().split(/\s+/).map(Number)))||[];
