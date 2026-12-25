@@ -4,7 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const n0=v=>String(Math.round(v)).replace('-','−').replace(/^−0$/,'0'),n1=v=>v.toFixed(1).replace('.',','),km=k=>k<10?n1(k):n0(k);
 const om=m=>m<1?'nå':`om ${n0(m)} min`;
 /** Vekt i overskriften: stengt vei, meldt ulykke, fare her og nå, andre meldinger, vær, ulykkesstrekning, sol, pause, annet. */
-const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
+const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:e.vaer&&e.naa?2:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
 /** s: {t0, slutt, km0, km1, P:[{w}], hull, E:[{slag,tit,sub,raad,t,til,km,kmTil,alvor,usikker}], kilder:[{navn,st,tekst}], pos} -> det som vises. */
 export function briefing(s){const K=s.kilder||[],venter=K.filter(k=>k.st==='venter'),feil=K.filter(k=>k.st==='feil');
   if(!s.pos)return{klar:false,E:[],flere:0,K,tit:s.sent?'Finner ikke posisjonen':'Finner posisjonen',sub:s.sent?'Uten den vet ikke siden hva som venter den neste timen.':'Så regnes den neste timen ut.',hoyt:false,M:null,venter:true};
