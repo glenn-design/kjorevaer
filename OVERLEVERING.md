@@ -28,11 +28,15 @@ grok.vedKall = (navn, arg) => kjorevaer.kall(navn, arg);
 
 xAI dokumenterer et stemmegrensesnitt over WebSocket med egne funksjoner: https://docs.x.ai/developers/model-capabilities/audio/voice-agent
 
-Det som mangler for å bruke det:
+Koblingen er bygget i `grok.js`:
 
-1. En xAI-konto med egen nøkkel. Nøkkelen skal aldri ligge i denne koden eller i nettleseren.
-2. En liten server som lager korttidsnøkler til nettleseren.
-3. Et valg på siden der brukeren slår på Grok, og får vite at lyd og turdata da sendes til xAI.
+- «Spør Grok» starter en samtale der Grok bruker verktøyene over. Den avsluttes etter 45 sekunder stillhet eller fem minutter.
+- «La Grok lese opp varslene» bytter stemmen. Svarer ikke Grok innen seks sekunder, leser mobilen.
+- Et varsel går alltid foran samtalen.
+
+En egen, privat server holder xAI-nøkkelen, krever en tilgangskode og har tak per time og døgn. Adressen og koden kommer i den private lenken, aldri i denne koden.
+
+Norsk står ikke på xAIs liste over støttede språk, så uttalen må høres før Grok får lese varslene.
 
 Dette gjelder ikke Grok som er innebygd i bilen. Vi har ikke funnet dokumentasjon på at den kan kobles til en nettside.
 

@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=8';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=8';import {steg,FOER,raad} from './alarm.js?v=8';import {KILDE,HODE,veimeldinger} from './vei.js?v=8';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=8';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=9';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=9';import {steg,FOER,raad} from './alarm.js?v=9';import {KILDE,HODE,veimeldinger} from './vei.js?v=9';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=9';import {lagGrok,AARSAK} from './grok.js?v=9';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -12,7 +12,7 @@ let nesteYr=0;const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function yr(u,gjelder){for(let i=0;;i++){const t=Math.max(Date.now(),nesteYr);nesteYr=t+125;await pause(t-Date.now());if(!gjelder())throw Error('avbrutt');try{return await hent(u)}catch(e){if(i>=2)throw e;nesteYr=Math.max(nesteYr,Date.now()+1500*(i+1))}}}
 // --- turer: den planlagte turen kommer i lenken etter # og lagres bare på mobilen
 let turer=les('turer')||[],valgt=les('valgt')||0,tur=null,der=null,utenfor=0,folg=true,stemme=false,vakt=null,laas=null,sagt=[],kjor=0;
-try{const m=location.hash.match(/^#(tur|z)=(.+)/);if(m){const b=Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));turer=JSON.parse(m[1]==='z'?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).text():new TextDecoder().decode(b));valgt=0;lagre('turer',turer);if(turer[0]&&turer[0].folk)lagre('folk',turer[0].folk);lagre('egen',null);for(const i of[0,1,2,3,4,5])lagre('rute'+i,null);history.replaceState(null,'',location.pathname)}}catch{$('melding').textContent='Lenken til turen kunne ikke leses.'}
+try{const m=location.hash.match(/^#(tur|z)=(.+)/);if(m){const b=Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));turer=JSON.parse(m[1]==='z'?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).text():new TextDecoder().decode(b));valgt=0;lagre('turer',turer);if(turer[0]&&turer[0].folk)lagre('folk',turer[0].folk);if(turer[0]&&turer[0].grok)lagre('grok',turer[0].grok);lagre('egen',null);for(const i of[0,1,2,3,4,5])lagre('rute'+i,null);history.replaceState(null,'',location.pathname)}}catch{$('melding').textContent='Lenken til turen kunne ikke leses.'}
 
 const kart=L.map('kart',{zoomControl:false,attributionControl:false,center:[60.2,7.6],zoom:7});L.control.zoom({position:'topleft',zoomInTitle:'Zoom inn',zoomOutTitle:'Zoom ut'}).addTo(kart);
 L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,crossOrigin:true}).addTo(kart);
@@ -90,7 +90,7 @@ function knapper(){$('pos').setAttribute('aria-pressed',vakt!=null);$('pos').tex
 
 // --- stemme: 20 km før, og når dere kjører inn i strekningen
 // All tale går gjennom snakk(). En annen stemme, for eksempel Grok, kan kobles på med kjorevaer.brukStemme().
-let annenStemme=null;const snakk=(t,slag='beskjed')=>{dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{Promise.resolve(annenStemme(t,slag)).then(ok=>{if(ok===false)mobilstemme(t)},()=>mobilstemme(t));return}catch{}}mobilstemme(t)};
+let annenStemme=null,grok=null;const ti=()=>{window.speechSynthesis&&speechSynthesis.cancel();if(grok)grok.ti()};const snakk=(t,slag='beskjed')=>{dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{Promise.resolve(annenStemme(t,slag)).then(ok=>{if(ok===false)mobilstemme(t)},()=>mobilstemme(t));return}catch{}}mobilstemme(t)};
 const mobilstemme=t=>{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);u.lang='nb-NO';const v=speechSynthesis.getVoices().find(v=>/^(nb|no)/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)};
 // Tre myke pling: varme og dype når det blir rødt, lette og stigende når dere er ute.
 let lyd=null,stille=false;const aapneLyd=()=>{try{lyd=lyd||new(window.AudioContext||window.webkitAudioContext)();lyd.resume()}catch{}};
@@ -135,7 +135,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
 
 // --- pauser: toalett og drikke omtrent hvert 45. minutt
 let STEDER=null,folk=les('folk')||[],PS={};
-const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=8');return STEDER};
+const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=9');return STEDER};
 async function pauserFor(T){if(T.F)return;try{const S=await hentSteder();if(tur!==T)return;T.F=langsRuten(T.L,S);husk();tegn()}catch{if(tur===T)T.Ffeil=true}}
 const stoppMin=T=>(T.stopp||[]).map(q=>({...q,minutt:vedKm(T.L,q.km)[3]})),navnListe=()=>folk.length<2?folk[0]||'':folk.slice(0,-1).join(', ')+' eller '+folk.at(-1);
 const pauseNavn=p=>p.navn||(p.slag==='wc'?'toalett langs veien':'pausested');
@@ -174,7 +174,7 @@ const posFeil=e=>{$('melding').textContent=e.code===1?'Siden får ikke bruke pos
 const stopp=()=>{if(vakt!=null)navigator.geolocation.clearWatch(vakt);vakt=null;der=null;utenfor=0;anker=null;mistet=false;vaktTekst('');visPause=null;$('pausefelt').hidden=true;lagP.clearLayers();slukk();$('varsel').hidden=true;laas&&laas.release().catch(()=>{});laas=null;tegn();knapper()};
 const vaaken=async()=>{try{if(vakt!=null)laas=await navigator.wakeLock.request('screen')}catch{if(vakt!=null)$('melding').textContent='Mobilen kan låse seg selv, og da stopper varslene. Slå av autolås i innstillingene før dere kjører.'}};
 $('pos').onclick=()=>{if(vakt!=null){if(der&&!folg){folg=true;kart.setView([der.lat,der.lon],Math.max(kart.getZoom(),11));knapper()}else stopp();return}if(!navigator.geolocation){$('melding').textContent='Denne nettleseren gir ikke posisjon.';return}folg=true;fixTid=Date.now();PS={};$('melding').textContent='Finner posisjonen …';kart.setZoom(Math.max(kart.getZoom(),11),{animate:false});if(!stemme&&!stille){stemme=true;aapneLyd();snakk('Varsler er på.')}vakt=navigator.geolocation.watchPosition(flytt,posFeil,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});vaaken();knapper();veisjekk('start')};
-$('stemme').onclick=()=>{stemme=!stemme;stille=!stemme;if(stemme){aapneLyd();if(!('speechSynthesis'in window))$('melding').textContent='Nettleseren kan ikke lese opp, men siden plinger.';pling(false);snakk('Varsler er på.')}else window.speechSynthesis&&speechSynthesis.cancel();if(stemme&&vakt==null)$('melding').textContent='Trykk «Start turen» også, ellers vet siden ikke når den skal si fra.';knapper();if(stemme)si()};
+$('stemme').onclick=()=>{stemme=!stemme;stille=!stemme;if(stemme){aapneLyd();if(!('speechSynthesis'in window))$('melding').textContent='Nettleseren kan ikke lese opp, men siden plinger.';pling(false);snakk('Varsler er på.')}else ti();if(stemme&&vakt==null)$('melding').textContent='Trykk «Start turen» også, ellers vet siden ikke når den skal si fra.';knapper();if(stemme)si()};
 
 // --- simulering: kjører hele ruten med de samme reglene og viser hva dere ville fått beskjed om
 let simHull=0;const STEG=.5,tidVed=(km,min,t0)=>t0+6e4*(min+(tur.stopp||[]).filter(s=>s.km<km-.05).reduce((a,s)=>a+s.min,0));
@@ -189,7 +189,7 @@ function visSimliste(t0){const R=simV.filter(v=>v.slag!=='gronn'),hull=simHull;$
   $('simom').textContent=`Med avreise ${dag(t0)} kl. ${kl(t0)} og været slik det er meldt nå. Trykk på et varsel for å se stedet. Lyden gjentas hvert tredje minutt i rødt område.`+(hull?` Været mangler for ${hull} av ${tur.P.length} steder, så det kan bli flere varsler.`:'')+(tur.ul&&!tur.ul.feil?'':' Ulykkesdata mangler for hele eller deler av ruten.');
   $('simol').innerHTML=simV.map((v,i)=>v.slag==='gronn'?'':`<li><button data-v="${i}"><i class="${v.slag}"></i><span><b>${esc(v.tit)}</b><small>${esc(v.tekst)}</small></span><span class="km">${kmt(v.km)} km<small>kl. ${kl(v.t)}</small></span></button></li>`).join('')||'<li><p>Ingen varsler med været slik det er meldt nå.</p></li>'}
 let simNr=0,simGml=null;
-function avslutt(){if(!simGml)return;simNr++;sim=null;der=simGml.der;sagt=simGml.sagt;PS=simGml.PS;visPause=null;$('pausefelt').hidden=true;stemme=simGml.stemme;folg=simGml.folg;simGml=null;window.speechSynthesis&&speechSynthesis.cancel();slukk();lagP.clearLayers();$('simfelt').hidden=true;$('melding').textContent='';if(tur)tegn();knapper()}
+function avslutt(){if(!simGml)return;simNr++;sim=null;der=simGml.der;sagt=simGml.sagt;PS=simGml.PS;visPause=null;$('pausefelt').hidden=true;stemme=simGml.stemme;folg=simGml.folg;simGml=null;ti();slukk();lagP.clearLayers();$('simfelt').hidden=true;$('melding').textContent='';if(tur)tegn();knapper()}
 async function simuler(){if(simGml){avslutt();return}if(!tur)return;if(vakt!=null&&der&&der.pa&&der.km>=2){$('melding').textContent='Simulering er slått av mens dere kjører, så de ekte varslene ikke forstyrres.';return}
   if(!tur.hentet||!tur.ul||tur.ulTravel||tur.travel||!(tur.F||tur.Ffeil)){$('melding').textContent='Vent litt, vær og ulykkesdata hentes fortsatt.';return}
   const T=tur,t0=Math.max(tur.avgang||0,Date.now()),maks=T.L.at(-1)[2];aapneLyd();simV=varsler(t0);visSimliste(t0);veisjekk(false);
@@ -197,7 +197,7 @@ async function simuler(){if(simGml){avslutt();return}if(!tur)return;if(vakt!=nul
   const ferdig=()=>nr!==simNr,tale_=()=>window.speechSynthesis&&(speechSynthesis.speaking||speechSynthesis.pending);
   for(let km=0;;km=Math.min(maks,km+STEG)){if(ferdig())return;const q=stedVed(km,t0);sim.t=q.t;sim.stopp=null;sim.hopp=false;forrige=0;der={...q.der};flytt({coords:{latitude:q.der.lat,longitude:q.der.lon,accuracy:5}},true);
     $('simtekst').textContent=`Simulering: ${n0(km)} av ${n0(maks)} km, kl. ${kl(q.t)}`;
-    if(sim.stopp){const s=Date.now(),min={rod:7500,gronn:2600,tidlig:1500,pause:2500}[sim.stopp];while(!ferdig()&&!sim.hopp&&(Date.now()-s<min||(tale_()&&Date.now()-s<30000)))await pause(120);if(ferdig())return;if(sim.hopp){clearTimeout(taleTm);window.speechSynthesis&&speechSynthesis.cancel()}if(akt.length&&folg){viserTil=0;clearTimeout(visTm)}}
+    if(sim.stopp){const s=Date.now(),min={rod:7500,gronn:2600,tidlig:1500,pause:2500}[sim.stopp];while(!ferdig()&&!sim.hopp&&(Date.now()-s<min||(tale_()&&Date.now()-s<30000)))await pause(120);if(ferdig())return;if(sim.hopp){clearTimeout(taleTm);ti()}if(akt.length&&folg){viserTil=0;clearTimeout(visTm)}}
     if(km>=maks)break;await pause(35)}
   if(!ferdig()){avslutt();$('melding').textContent='Simuleringen er ferdig. Alle varslene står i lista under.';hele()}}
 $('simuler').onclick=simuler;$('simstopp').onclick=avslutt;$('simneste').onclick=()=>{if(sim)sim.hopp=true};$('simskjul').onclick=()=>{$('simliste').hidden=true};
@@ -240,7 +240,7 @@ $('nod').onclick=nod;$('nodlukk').onclick=()=>$('noddlg').close();$('nodkopi').o
 
 // --- inngang for en stemmeassistent, for eksempel Grok. Se OVERLEVERING.md. Ingenting sendes ut herfra av seg selv.
 const kort=q=>({hva:q.note?q.fet:NAVN[q.type],sted:q.note?q.tekst:stedFor(q),omKm:+q.avst.toFixed(1),kl:kl(q.tid),lengdeKm:q.til?+(q.til-Math.max(q.fra??q.km,q.km)).toFixed(1):null});
-window.kjorevaer={versjon:8,
+window.kjorevaer={versjon:9,
   status:()=>({kjorer:!!(der&&der.pa),simulering:!!sim,tur:tur?tur.navn:null,kmIgjen:tur&&der&&der.pa?+(tur.L.at(-1)[2]-der.km).toFixed(1):null,framme:tur&&tur.P.at(-1).tid?kl(tur.P.at(-1).tid):null,utsattNaa:akt.map(z=>({hva:tittel(z),igjenKm:der?+(z.til-der.km).toFixed(1):null})),raad:raad(akt.map(z=>z.type)),varslerVirker:vakt!=null&&!mistet,vaerHentet:tur&&tur.hentet?kl(tur.hentet):null}),
   foran:(antall=5)=>N.slice(0,antall).map(kort),
   veier:()=>tur&&tur.vei?{sjekket:tur.vei.tid?kl(tur.vei.tid):null,feil:!!tur.vei.feil,meldinger:tur.vei.M.map(m=>({hva:veiTit(m),sted:m.sted,tekst:m.tekst,km:+m.km.toFixed(1),sikker:!m.usikker}))}:null,
@@ -249,3 +249,12 @@ window.kjorevaer={versjon:8,
   brukStemme:f=>{annenStemme=typeof f==='function'?f:null},
   verktoy:[['status','Hvor turen er nå, om dere er i et utsatt område, og kjøreråd',{}],['foran','De neste utsatte stedene, veimeldingene og pausene på ruten',{antall:{type:'integer',description:'Hvor mange, standard 5'}}],['veier','Siste sjekk av stengte veier',{}],['sjekkVeier','Sjekk stengte veier på nytt nå',{}],['nestePause','Neste sted med toalett eller drikke',{}]].map(([name,description,properties])=>({type:'function',name,description,parameters:{type:'object',properties}})),
   kall:async(navn,arg={})=>['status','foran','veier','sjekkVeier','nestePause'].includes(navn)?window.kjorevaer[navn](...(navn==='foran'?[arg.antall]:[])):{feil:'Ukjent verktøy'}};
+
+// --- Grok
+let grokTm;const grokOppsett=()=>les('grok');
+grok=lagGrok({oppsett:grokOppsett,lydkort:()=>{aapneLyd();return lyd},verktoy:()=>window.kjorevaer.verktoy,kall:(n,a)=>window.kjorevaer.kall(n,a),vis:({paa,tekst})=>{$('spor').setAttribute('aria-pressed',paa);$('spor').textContent=paa?'Avslutt Grok':'Spør Grok';$('grokfelt').hidden=!tekst;$('groktekst').textContent=tekst||'';clearTimeout(grokTm);if(!paa&&tekst)grokTm=setTimeout(()=>{$('grokfelt').hidden=true},9000)}});
+const grokLeser=paa=>{lagre('grokles',paa||null);$('grokles').checked=!!paa;window.kjorevaer.brukStemme(paa?t=>grok.les(t):null)};
+if(grokOppsett()){$('spor').hidden=$('grokvalg').hidden=false;grokLeser(!!les('grokles'))}
+$('spor').onclick=()=>grok.start();$('grokles').onchange=()=>grokLeser($('grokles').checked);
+$('grokprov').onclick=async()=>{$('grokprovut').textContent='Henter stemmen …';const ok=await grok.les('Om to kilometer, mellom Reinedalen og Steinsholt: Kan være glatt. Senk farten og hold stor avstand. Er det noen her som trenger å tisse?');$('grokprovut').textContent=ok?'Dette var Grok. Var den lett å forstå?':(AARSAK[grok.feil()]||AARSAK.nett)};
+addEventListener('kjorevaer:beskjed',e=>grok.demp(2500+e.detail.tekst.length*75));
