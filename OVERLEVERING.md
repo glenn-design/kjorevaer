@@ -102,5 +102,5 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 - Kjører dere av ruten, sier siden høyt at varslene ikke virker, og sier fra når dere er tilbake.
 
 ## Versjon 21 (25.12.2026), på egen gren til Glenn har sagt ja
-- **Briefing for den neste timen** (`brief.js`): åpnes ved start, når siden åpnes igjen underveis, etter fem minutters stans og når siden har vært skjult i over ti minutter. Knappen «Neste time» viser den igjen. Den bruker bare det appen alt har hentet, og sier hva som mangler. Rød fare lukker den. Kan den ikke vises, kommer den gamle «Turen er i gang»-meldingen.
+- **Briefing for den neste timen** (`brief.js`): åpnes ved start, når siden åpnes igjen underveis, etter fem minutters stans og når siden har vært skjult i over ti minutter. Knappen «Neste time» viser den igjen. Den bruker bare det appen alt har hentet, og sier hva som mangler. Rød fare lukker den. Starter turen inne i et rødt område, kommer den etter varselet, med det røde feltet øverst (versjon 22). Kan den ikke vises, kommer den gamle «Turen er i gang»-meldingen.
 - **Valg: Grok bruker egne ord** (`egneord.js`), av som standard. Gjelder tidlige værbeskjeder og toalettpauser på engelsk. Grok sitt svar kontrolleres mot den faste teksten før det spilles; ellers leses den faste teksten.

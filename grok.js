@@ -17,7 +17,7 @@ export function lagGrok({oppsett,engelsk=()=>true,lydkort,verktoy,kall,vis,still
   // --- opplesing. Svarer false når mobilens stemme må ta over.
   const minne=new Map();let klipp=null,klippProv=0;let ko=Promise.resolve(),taleNr=0,kilde=null,sisteFeil=null;
   // Hentes bare når valget er på, så en feil der aldri kan stoppe appen.
-  let E=null,Ehent=null;const egneOrd=()=>Ehent||(Ehent=import('./egneord.js?v=21').then(m=>{E=m.lagEgneOrd({sesjon:async()=>(await post('/sesjon',{},5000)).token,fraB64})}).catch(()=>{Ehent=null}));
+  let E=null,Ehent=null;const egneOrd=()=>Ehent||(Ehent=import('./egneord.js?v=22').then(m=>{E=m.lagEgneOrd({sesjon:async()=>(await post('/sesjon',{},5000)).token,fraB64})}).catch(()=>{Ehent=null}));
   /** egne: la Grok si det med egne ord. Den faste teksten hentes samtidig, og brukes hvis Grok ikke svarer riktig i tide. */
   const les=(tekst,egne=false)=>{const nr=taleNr;if(E)E.avbryt(); // en ny beskjed skal aldri vente på Groks egne ord
 const hentLyd=async()=>{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});const k=minne.get(tekst);if(k)return k;const b=await a.decodeAudioData(await post('/tale',{tekst},7000));minne.set(tekst,b);if(minne.size>12)minne.delete(minne.keys().next().value);return b};
@@ -39,7 +39,7 @@ const hentLyd=async()=>{const a=await vaken();if(!a)throw Object.assign(new Erro
     try{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});if(!navigator.mediaDevices)throw Object.assign(new Error('mik'),{aarsak:'mikrofon'});
       const nokkel=post('/sesjon',{},12000);nokkel.catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
       let str;try{str=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{throw Object.assign(new Error('mik'),{aarsak:'mikrofon'})}
-      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=21');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
+      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=22');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
       const ws=s.ws=new WebSocket('wss://api.grok.com/v1/realtime?model=grok-voice-latest',['xai-client-secret.'+token]),send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
       const frist=setTimeout(()=>{if(S===s&&!s.klar)lukk(AARSAK.nett)},10000);
       ws.onopen=()=>send({type:'session.update',session:{instructions:instruks(),voice:'eve',reasoning:{effort:'none'},turn_detection:{type:'server_vad'},tools:verktoy(),audio:{input:{format:{type:'audio/pcm',rate:16000}},output:{format:{type:'audio/pcm',rate:24000}}}}});
