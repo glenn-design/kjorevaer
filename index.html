@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kjørevær</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#ffd21a"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="leaflet.css?v=11"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="leaflet.css?v=12"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14181a);--ink:light-dark(#14181a,#f2f2ee);--dim:light-dark(#565d61,#aab0b3);--rule:light-dark(#d9dbd8,#363c40);--skilt:#ffd21a;--sno:light-dark(#9c1481,#e277cc);--glatt:light-dark(#d4311c,#ff7a62);--vind:light-dark(#8a5a00,#e8b04a);--take:light-dark(#6f6489,#b3a4d1);--regn:light-dark(#1458b8,#6a9cf2);--lett:light-dark(#4aa3dd,#86c3ee);--fint:light-dark(#2e9152,#62bd83)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -33,6 +33,11 @@ ol b{display:block}ol .km{font-weight:800;font-size:20px;text-align:right;line-h
 dialog{border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));padding:20px;max-height:90dvh;overflow:auto}dialog::backdrop{background:#0009}
 label{display:block;font-weight:600;margin:12px 0 4px}dialog input{width:100%}.f{display:grid;gap:4px;margin-top:4px}.f button{text-align:left;font-weight:400;border-width:1px}
 footer{padding:26px 18px calc(30px + env(safe-area-inset-bottom));font-size:14px;color:var(--dim)}footer a,main a{color:inherit}
+#simol i.sol{background:#ffd21a;border:2px solid var(--ink)}
+#bilde{position:fixed;inset:0;z-index:3000;background:#14181a center/cover no-repeat;color:#fff;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}
+#bilde>div{background:#14181aeb;padding:22px 24px calc(20px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:4px 20px;align-items:center}
+#bilde i{width:44px;height:44px;border-radius:50%;background:#ff3b30;animation:blink 1.1s ease-in-out infinite}#bilde.sol i{background:#ffd21a;animation:none}
+#btit{font-size:clamp(34px,6.4vw,76px);line-height:1.04;font-weight:800;text-wrap:balance}#braad{grid-column:2;margin:0;font-size:clamp(20px,2.7vw,34px);line-height:1.25}#bilde small{grid-column:2;color:#d9dbd8;font-size:16px;margin-top:6px}
 #koblefelt{border:3px solid currentColor;border-radius:12px;padding:16px;margin:12px 0}#koblekode{font-size:56px;line-height:1.1;letter-spacing:.04em}
 @media(min-width:900px){.bil #kart{height:62vh}.bil button{min-height:60px;font-size:20px}.bil #atekst{font-size:30px}.bil #araad{font-size:22px}}
 </style></head><body>
@@ -42,6 +47,7 @@ footer{padding:26px 18px calc(30px + env(safe-area-inset-bottom));font-size:14px
 <div id="simfelt" hidden><b id="simtekst"></b><div><button id="simneste">Neste</button><button id="simstopp">Stopp</button></div></div>
 <div id="vakt" role="alert" hidden></div>
 <div id="ramme"><div id="kart" aria-label="Kart"></div><div id="alarm" role="alert" hidden><i></i><div><span id="atekst"></span><small id="araad"></small></div></div></div>
+<div id="bilde" role="alert" hidden><div><i></i><span id="btit"></span><p id="braad"></p><small>Trykk for å lukke</small></div></div>
 <div id="pausefelt" hidden></div>
 <div id="grokfelt" role="status" hidden><b>Grok</b> <span id="groktekst"></span></div>
 <main><div class="kn"><button id="nod">Nød</button><button id="pos" aria-pressed="false">Start turen</button><button id="stemme" aria-pressed="false">Lyd og varsler</button><button id="spor" aria-pressed="false" hidden>Spør Grok</button><button id="koble" hidden>Koble til Grok</button><button id="simuler" hidden>Simuler nå</button><button id="ny">Ny rute</button><button id="hele">Hele ruten</button><button id="plan" hidden>Tilbake til planlagt rute</button></div>
@@ -58,4 +64,4 @@ footer{padding:26px 18px calc(30px + env(safe-area-inset-bottom));font-size:14px
 <label for="via">Innom (valgfritt)</label><input id="via" autocomplete="off"><div class="f" id="f-via"></div>
 <div id="nårBoks"><label for="naar">Avreise</label><input id="naar" type="datetime-local"></div>
 <p id="dfeil" role="alert"></p><div class="kn"><button class="fyll" id="lag">Lag rute</button><button type="button" id="avbryt">Avbryt</button></div></form></dialog>
-<script src="leaflet.js?v=11"></script><script type="module" src="app.js?v=11"></script></body></html>
+<script src="leaflet.js?v=12"></script><script type="module" src="app.js?v=12"></script></body></html>

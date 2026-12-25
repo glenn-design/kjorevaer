@@ -42,6 +42,8 @@ Grok i Teslaen bruker en kobling (MCP) på den private serveren. Serveren regner
 
 Siden kan også være skjermen i bilen. Den kobles til med en kode som sjåføren sier til Grok, eller med en engangslenke Grok åpner i nettleseren. Da spør siden serveren hvert fjerde sekund hvilken tur som gjelder og hva som skal vises, og melder inn hvor langt bilen er kommet. Har nettleseren ikke posisjon, følger kartet det Grok vet, og sier fra om det.
 
+Når et værvarsel starter, vises et bilde av føret over hele skjermen i sju sekunder. `bilder.js` velger bildet. Vind har ikke eget bilde, og vises som tekst på svart. Lav sol rett imot varsles høyst hver halvtime, ut fra klokka, retningen og skyene.
+
 ## Regler som må beholdes
 
 - Varslene avgjøres av reglene i koden, ikke av en språkmodell. Grok formulerer og svarer, men skal ikke kunne slå av et varsel.
