@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=17';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=17';import {steg,FOER,raad} from './alarm.js?v=17';import {KILDE,HODE,veimeldinger} from './vei.js?v=17';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=17';import {BILDER,PAUSEBILDER,pauseBilde,bildeFor,motSol} from './bilder.js?v=17';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=17';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=17';import {KARTURL,DYPEST,fliser} from './fliser.js?v=17';import {drift,ORD,FARGE} from './status.js?v=17';import * as EN from './engelsk.js?v=17';import {lagGrok,AARSAK} from './grok.js?v=17';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=18';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=18';import {steg,FOER,raad} from './alarm.js?v=18';import {KILDE,HODE,veimeldinger} from './vei.js?v=18';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=18';import {BILDER,PAUSEBILDER,pauseBilde,bildeFor,motSol} from './bilder.js?v=18';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=18';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=18';import {KARTURL,DYPEST,fliser} from './fliser.js?v=18';import {drift,ORD,FARGE} from './status.js?v=18';import * as EN from './engelsk.js?v=18';import {lagGrok,AARSAK} from './grok.js?v=18';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -24,7 +24,9 @@ const es=location.hash.match(/^#s=([a-f0-9]{32})$/);if(es){history.replaceState(
 try{const m=location.hash.match(/^#(tur|z)=(.+)/);if(m){const b=Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));turer=JSON.parse(m[1]==='z'?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).text():new TextDecoder().decode(b));valgt=0;nyeTurer();history.replaceState(null,'',location.pathname)}}catch{$('melding').textContent='Lenken til turen kunne ikke leses.'}
 
 const kart=L.map('kart',{zoomControl:false,attributionControl:false,center:[60.2,7.6],zoom:7});L.control.zoom({position:'topleft',zoomInTitle:'Zoom inn',zoomOutTitle:'Zoom ut'}).addTo(kart);
-L.tileLayer('https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png',{maxZoom:18,crossOrigin:true}).addTo(kart);
+const topo=L.tileLayer(KARTURL+'{z}/{y}/{x}.png',{maxZoom:18,maxNativeZoom:18,crossOrigin:true}).addTo(kart);
+// uten dekning finnes bare det lagrede kartet: strekk det når noen zoomer lenger inn
+topo.on('tileerror',e=>{if(e.coords.z<=DYPEST||topo.options.maxNativeZoom===DYPEST)return;topo.options.maxNativeZoom=DYPEST;setTimeout(()=>topo.redraw(),0);setTimeout(()=>{topo.options.maxNativeZoom=18},12e4)});
 // satellittbilde oppå det vanlige kartet, så kartet synes der bildet mangler
 const EOX=(l,f)=>`https://tiles.maps.eox.at/wmts/1.0.0/${l}_3857/default/g/{z}/{y}/{x}.${f}`,lagSat=L.layerGroup([L.tileLayer(EOX('s2cloudless-2025','jpg'),{maxZoom:18,maxNativeZoom:14,crossOrigin:true,zIndex:2}),L.tileLayer(EOX('overlay_bright','png'),{maxZoom:18,maxNativeZoom:14,crossOrigin:true,zIndex:3})]);
 const satKnapp=document.createElement('button');satKnapp.id='sat';satKnapp.type='button';
@@ -139,11 +141,13 @@ function knapper(){$('pos').setAttribute('aria-pressed',vakt!=null);$('pos').tex
 // All tale går gjennom snakk(). En annen stemme, for eksempel Grok, kan kobles på med kjorevaer.brukStemme().
 let annenStemme=null,grok=null;const ti=()=>{window.speechSynthesis&&speechSynthesis.cancel();if(grok)grok.ti()};let taleTil=0,taleNiv=0,duckTm=null;
 // Grok snakker engelsk når ikke norsk er valgt. Skjermen er på norsk uansett.
+const AAPNE='Passasjer: åpne nettleseren på bilskjermen for å se varselet.';
 const paaEngelsk=()=>les('sprak')!=='no',si2=(no,en)=>paaEngelsk()?en:no;
 // iPhone demper musikk fra mobilen mens et varsel leses. Andre nettlesere har ikke dette, og lar musikken stå.
 const dempMusikk=ms=>{try{const a=navigator.audioSession;if(!a||(grok&&grok.aktiv()))return;a.type='transient';clearTimeout(duckTm);duckTm=setTimeout(()=>{if(!(grok&&grok.aktiv()))a.type='auto'},ms)}catch{}};
 // Kritisk går foran: det avbryter annen tale, og annen tale venter til det er sagt.
-const snakk=(t,slag='beskjed',niv=VANLIG)=>{if(!sim){const n=Date.now(),ms=1500+t.length*75;if(niv<KRITISK&&taleNiv===KRITISK&&n<taleTil){setTimeout(()=>{if(stemme&&!sim)snakk(t,slag,niv)},taleTil-n+200);return}if(niv===KRITISK&&taleNiv<KRITISK&&n<taleTil)ti();taleTil=Math.max(niv===KRITISK&&taleNiv===KRITISK?taleTil:0,n)+ms;taleNiv=niv;dempMusikk(taleTil-n+1500)}dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{Promise.resolve(annenStemme(t,slag)).then(ok=>{if(ok===false)nodstemme(t,niv)},()=>nodstemme(t,niv));return}catch{}}mobilstemme(t)};
+// på mobilen: be passasjeren åpne nettleseren i bilen når noe viktig meldes
+const snakk=(t,slag='beskjed',niv=VANLIG)=>{if(!bil&&slag==='beskjed'&&niv>=VIKTIG&&!t.endsWith(si2(AAPNE,EN.FAST.aapne)))t+=' '+si2(AAPNE,EN.FAST.aapne);if(!sim){const n=Date.now(),ms=1500+t.length*75;if(niv<KRITISK&&taleNiv===KRITISK&&n<taleTil){setTimeout(()=>{if(stemme&&!sim)snakk(t,slag,niv)},taleTil-n+200);return}if(niv===KRITISK&&taleNiv<KRITISK&&n<taleTil)ti();taleTil=Math.max(niv===KRITISK&&taleNiv===KRITISK?taleTil:0,n)+ms;taleNiv=niv;dempMusikk(taleTil-n+1500)}dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{Promise.resolve(annenStemme(t,slag)).then(ok=>{if(ok===false)nodstemme(t,niv)},()=>nodstemme(t,niv));return}catch{}}mobilstemme(t)};
 const nodstemme=(t,niv)=>{if(niv===KRITISK&&!(grok&&grok.reserve()))mobilstemme(t)};
 const mobilstemme=t=>{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);const en=paaEngelsk();u.lang=en?'en-GB':'nb-NO';const v=speechSynthesis.getVoices().find(v=>(en?/^en/i:/^(nb|no)/i).test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)};
 // Tre myke pling: varme og dype når det blir rødt, lette og stigende når dere er ute.
@@ -204,7 +208,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
 
 // --- pauser: toalett og drikke omtrent hvert 45. minutt
 let STEDER=null,folk=les('folk')||[],PS={};
-const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=17');return STEDER};
+const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=18');return STEDER};
 async function pauserFor(T){if(T.F)return;try{const S=await hentSteder();if(tur!==T)return;T.F=langsRuten(T.L,S);husk();tegn()}catch{if(tur===T)T.Ffeil=true}}
 const stoppMin=T=>(T.stopp||[]).map(q=>({...q,minutt:vedKm(T.L,q.km)[3]})),navnListe=()=>folk.length<2?folk[0]||'':folk.slice(0,-1).join(', ')+' eller '+folk.at(-1);
 const pauseNavn=p=>p.navn||(p.slag==='wc'?'toalett langs veien':'pausested');
@@ -367,7 +371,7 @@ $('nod').onclick=nod;$('nodlukk').onclick=()=>$('noddlg').close();$('nodkopi').o
 
 // --- inngang for en stemmeassistent, for eksempel Grok. Se OVERLEVERING.md. Ingenting sendes ut herfra av seg selv.
 const kort=q=>({hva:q.note?q.fet:NAVN[q.type],sted:q.note?q.tekst:stedFor(q),omKm:+q.avst.toFixed(1),kl:kl(q.tid),lengdeKm:q.til?+(q.til-Math.max(q.fra??q.km,q.km)).toFixed(1):null});
-window.kjorevaer={versjon:17,
+window.kjorevaer={versjon:18,
   status:()=>({kjorer:!!(der&&der.pa),simulering:!!sim,tur:tur?tur.navn:null,kmIgjen:tur&&der&&der.pa?+(tur.L.at(-1)[2]-der.km).toFixed(1):null,framme:tur&&tur.P.at(-1).tid?kl(tur.P.at(-1).tid):null,utsattNaa:akt.map(z=>({hva:tittel(z),igjenKm:der?+(z.til-der.km).toFixed(1):null})),raad:raad(akt.map(z=>z.type)),varslerVirker:vakt!=null&&!mistet,vaerHentet:tur&&tur.hentet?kl(tur.hentet):null}),
   foran:(antall=5)=>N.slice(0,antall).map(kort),
   veier:()=>tur&&tur.vei?{sjekket:tur.vei.tid?kl(tur.vei.tid):null,feil:!!tur.vei.feil,meldinger:tur.vei.M.map(m=>({hva:veiTit(m),sted:m.sted,tekst:m.tekst,km:+m.km.toFixed(1),sikker:!m.usikker}))}:null,

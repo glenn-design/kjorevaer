@@ -1,5 +1,5 @@
 // Når skal prikken bli rød, og når er dere ute? Ren utregning, uten skjerm og lyd.
-import {vedKm} from './logikk.js?v=17';
+import {vedKm} from './logikk.js?v=18';
 export const FOER=3; // minutter kjøring før strekningen
 const lik=(a,b)=>a.type===b.type&&a.fra<=b.til+.3&&b.fra<=a.til+.3;
 /** A: aktive strekninger, Z: alle strekninger foran, der: {km,min}. Rød til siste aktive strekning er passert. */

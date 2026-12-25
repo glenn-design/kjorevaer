@@ -87,3 +87,6 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 ## Versjon 17 (25.12.2026)
 - Kartet langs ruten lagres på forhånd (`fliser.js`), ca. 1700 biter og 150 MB. I bilen av seg selv, på mobilen med knappen «Lagre kartet». Framdriften står under statuslampen. Mangler noe, prøver siden igjen hvert 45. sekund.
 - Automatisk zoom stopper på 13, så den aldri går dypere enn det som er lagret.
+
+## Versjon 18 (25.12.2026)
+- På mobilen avsluttes viktige varsler med en bønn til passasjeren om å åpne nettleseren i bilen. En nettside kan ikke åpne den selv, og kan ikke avbryte lyden i bilen.
