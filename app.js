@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=15';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=15';import {steg,FOER,raad} from './alarm.js?v=15';import {KILDE,HODE,veimeldinger} from './vei.js?v=15';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=15';import {BILDER,bildeFor,motSol} from './bilder.js?v=15';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=15';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=15';import {drift,ORD,FARGE} from './status.js?v=15';import * as EN from './engelsk.js?v=15';import {lagGrok,AARSAK} from './grok.js?v=15';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=16';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=16';import {steg,FOER,raad} from './alarm.js?v=16';import {KILDE,HODE,veimeldinger} from './vei.js?v=16';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=16';import {BILDER,PAUSEBILDER,pauseBilde,bildeFor,motSol} from './bilder.js?v=16';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=16';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=16';import {drift,ORD,FARGE} from './status.js?v=16';import * as EN from './engelsk.js?v=16';import {lagGrok,AARSAK} from './grok.js?v=16';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -167,7 +167,7 @@ function lukkBilde(){clearTimeout(bildeTm);$('bilde').hidden=true;const q=bko.ne
 /** niv: 3 kritisk, 2 viktig, 1 vanlig. Det viktigste vises først, resten venter på tur i inntil to minutter. */
 function visBilde(b,t,r,niv=VANLIG,lokal=true){const q=bko.inn({b,tit:t,r,niv,lokal},Date.now());if(q)tegnBilde(q)}
 const tomBilder=(f)=>{if(bko.tom(f)||$('bilde').hidden)lukkBilde()};
-function tegnBilde({b,tit:t,r}){$('bilde').className=b;$('bilde').style.backgroundImage=BILDER.includes(b)?`url(bilder/${b}.jpg)`:'none';$('btit').textContent=t;$('braad').textContent=r;$('bilde').hidden=false;clearTimeout(bildeTm);bildeTm=setTimeout(lukkBilde,BILDETID)}
+function tegnBilde({b,tit:t,r}){$('bilde').className=PAUSEBILDER.includes(b)?'pause '+b:b;$('bmotiv').style.backgroundImage=BILDER.includes(b)?`url(bilder/${b}.jpg)`:'none';$('btit').textContent=t;$('braad').textContent=r;$('bilde').hidden=false;clearTimeout(bildeTm);bildeTm=setTimeout(lukkBilde,BILDETID)}
 $('bilde').onclick=lukkBilde;addEventListener('keydown',e=>{if(e.key==='Escape')lukkBilde()});
 const omTekst=z=>{const d=der?z.fra-der.km:0;return d<.15?`${tittel(z)} her`:`${tittel(z)} om ${kmt(d)} km`};
 // Lav sol rett imot, høyst hver halvtime. Regnes ut fra klokka, retningen og skyene.
@@ -181,7 +181,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
   if(der.km<2&&tur.avgang>na())return;
   const r=steg(akt,farlige(),tur.L,der),var_=akt.length;let ekstra=0;akt=r.aktive;if(r.nye.length||r.ute)forrige=0;if(r.nye.length)PS.rod=na();
   if(r.nye.length){const mest=r.nye.find(z=>z.ul)||r.nye[0];clearTimeout(gronnTm);if(!var_)foerZoom=Math.min(12,Math.max(9,kart.getZoom()));pling(false);sistPling=na();
-    const vz=r.nye.find(z=>!z.ul);if(vz){ekstra=BILDETID;visBilde(bildeFor(vz)||'',omTekst(vz),raad(r.nye.map(z=>z.type)),KRITISK)}loggfor('Varsel',varselTekst(r.nye,akt));if(sim)sim.stopp=vz?'bilde':'rod';const nye=r.nye;clearTimeout(taleTm);if(stemme)taleTm=setTimeout(()=>{if(akt.length)snakk(si2(varselTekst(nye,akt),varselEn(nye,akt)),'beskjed',KRITISK)},2100);
+    const vz=r.nye.find(z=>!z.ul)||mest;ekstra=BILDETID;visBilde(bildeFor(vz)||'',omTekst(vz),(vz.ul?`${vz.n} ulykker med personskade siden ${vz.siden}. `:'')+raad(r.nye.map(z=>z.type)),KRITISK);loggfor('Varsel',varselTekst(r.nye,akt));if(sim)sim.stopp='bilde';const nye=r.nye;clearTimeout(taleTm);if(stemme)taleTm=setTimeout(()=>{if(akt.length)snakk(si2(varselTekst(nye,akt),varselEn(nye,akt)),'beskjed',KRITISK)},2100);
     // først stedet, så følger kartet dere mens strekningen er merket
     folg=true;viserTil=na()+7000+ekstra;kart.closePopup();const a=vedKm(tur.L,Math.max(mest.fra,der.km)),b=vedKm(tur.L,Math.min(mest.til,Math.max(mest.fra,der.km)+3));iRo(()=>kart.fitBounds([[a[0],a[1]],[b[0],b[1]]],{maxZoom:14,padding:[50,60]}));
     clearTimeout(visTm);visTm=setTimeout(()=>{viserTil=0;if(folg&&der&&akt.length)iRo(()=>der&&kart.setView([der.lat,der.lon],sim?11:13))},7000+ekstra);$('kart').scrollIntoView({block:'nearest'})}
@@ -197,7 +197,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
 
 // --- pauser: toalett og drikke omtrent hvert 45. minutt
 let STEDER=null,folk=les('folk')||[],PS={};
-const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=15');return STEDER};
+const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=16');return STEDER};
 async function pauserFor(T){if(T.F)return;try{const S=await hentSteder();if(tur!==T)return;T.F=langsRuten(T.L,S);husk();tegn()}catch{if(tur===T)T.Ffeil=true}}
 const stoppMin=T=>(T.stopp||[]).map(q=>({...q,minutt:vedKm(T.L,q.km)[3]})),navnListe=()=>folk.length<2?folk[0]||'':folk.slice(0,-1).join(', ')+' eller '+folk.at(-1);
 const pauseNavn=p=>p.navn||(p.slag==='wc'?'toalett langs veien':'pausested');
@@ -208,10 +208,10 @@ function pauseSteg(){if(!tur.F||!(der&&der.pa))return null;if(PS.id!==tur.id||de
   PS.neste=p;const lenge=der.min-PS.hvil>=HVIL-VARSEL;
   if(p&&p.min-der.min<=VARSEL&&(na()-PS.rod>2e4||p.min-der.min<2)){PS.sist=p.etter??p.min;const o=p.slag==='stopp'?null:aapent(p,tid(p.min)),m=Math.max(1,Math.round(p.min-der.min)),hvem=navnListe();
     const tekst=`${p.slag==='wc'?'Da nærmer vi oss et toalett.':'Da nærmer vi oss muligheter for å tisse eller få påfyll av drikke.'} Om cirka ${m===1?'ett minutt':m+' minutter'}${p.navn?', '+(p.slag==='stopp'?'ved ':'')+p.navn:''}. ${p.planlagt?'Her har dere planlagt en pause. ':''}${o==null?'Jeg vet ikke om det er åpent. ':''}${lenge&&!p.planlagt?'Dere har kjørt i nesten to timer, så ta gjerne en lengre pause. ':''}Er det noen her som trenger å tisse${hvem?', '+hvem:''}?`;
-    if(lenge)PS.hvilSagt=der.min;if(sim&&lenge)PS.hvil=p.min;return{p,tekst,en:EN.pauseE({wc:p.slag==='wc',m,navn:p.navn,stopp:p.slag==='stopp',planlagt:p.planlagt,ukjent:o==null,lenge:lenge&&!p.planlagt,hvem}),tit:`Pause: ${pauseNavn(p)}`}}
+    if(lenge)PS.hvilSagt=der.min;if(sim&&lenge)PS.hvil=p.min;return{p,lenge,ukjent:o==null,tekst,en:EN.pauseE({wc:p.slag==='wc',m,navn:p.navn,stopp:p.slag==='stopp',planlagt:p.planlagt,ukjent:o==null,lenge:lenge&&!p.planlagt,hvem}),tit:`Pause: ${pauseNavn(p)}`}}
   if(der.min-PS.hvil>=HVIL+12&&der.min-PS.hvilSagt>=45&&!(p&&p.min-der.min<25)){PS.hvilSagt=der.min;return{p:null,tekst:'Dere har kjørt i over to timer uten lengre pause. Stopp på neste trygge sted, og bytt sjåfør om dere kan.',en:EN.FAST.hvil,tit:'Tid for hvil'}}
   return null}
-function pauser(){if(!tur)return;const b=pauseSteg();if(b){loggfor('Pause',b.tit.replace('Pause: ',''));if(sim)sim.stopp=sim.stopp||'pause';visBilde('pause',b.p?`${pauseNavn(b.p)} om ${n0(Math.max(1,b.p.min-der.min))} min`:b.tit,pauseInfo(b),VANLIG,!!sim);if(stemme)snakk(si2(b.tekst,b.en),'pause');visPause=b.p&&{...b.p,id:tur.id}}
+function pauser(){if(!tur)return;const b=pauseSteg();if(b){loggfor('Pause',b.tit.replace('Pause: ',''));if(sim)sim.stopp=sim.stopp||'pause';visBilde(pauseBilde(b)||'pause',b.p?`${pauseNavn(b.p)} om ${n0(Math.max(1,b.p.min-der.min))} min`:b.tit,pauseInfo(b),VANLIG,!!sim);if(stemme)snakk(si2(b.tekst,b.en),'pause');visPause=b.p&&{...b.p,id:tur.id}}
   merkPause();if(visPause&&(visPause.id!==tur.id||!(der&&der.pa)||der.min>visPause.min+.5))visPause=null;$('pausefelt').hidden=!visPause;if(visPause)$('pausefelt').textContent=`Pause om ${n0(Math.max(1,visPause.min-der.min))} min: ${pauseNavn(visPause)}`}
 let visPause=null,anker=null;const lagS=L.layerGroup().addTo(kart);let merket='';
 const pauseInfo=b=>{const p=b.p;if(!p)return b.tekst;const o=p.slag==='stopp'?null:aapent(p,na()+6e4*(p.min-der.min));return[p.slag==='kiosk'?'Bensinstasjon, som regel med toalett, mat og drikke.':p.slag==='wc'?'Toalett.':'Planlagt stopp.',o===true?'Skal være åpent.':p.slag==='stopp'?'':'Sjekk at det er åpent.',`${kmt(Math.max(0,p.km-der.km))} km igjen dit.`].filter(Boolean).join(' ')};
@@ -358,7 +358,7 @@ $('nod').onclick=nod;$('nodlukk').onclick=()=>$('noddlg').close();$('nodkopi').o
 
 // --- inngang for en stemmeassistent, for eksempel Grok. Se OVERLEVERING.md. Ingenting sendes ut herfra av seg selv.
 const kort=q=>({hva:q.note?q.fet:NAVN[q.type],sted:q.note?q.tekst:stedFor(q),omKm:+q.avst.toFixed(1),kl:kl(q.tid),lengdeKm:q.til?+(q.til-Math.max(q.fra??q.km,q.km)).toFixed(1):null});
-window.kjorevaer={versjon:15,
+window.kjorevaer={versjon:16,
   status:()=>({kjorer:!!(der&&der.pa),simulering:!!sim,tur:tur?tur.navn:null,kmIgjen:tur&&der&&der.pa?+(tur.L.at(-1)[2]-der.km).toFixed(1):null,framme:tur&&tur.P.at(-1).tid?kl(tur.P.at(-1).tid):null,utsattNaa:akt.map(z=>({hva:tittel(z),igjenKm:der?+(z.til-der.km).toFixed(1):null})),raad:raad(akt.map(z=>z.type)),varslerVirker:vakt!=null&&!mistet,vaerHentet:tur&&tur.hentet?kl(tur.hentet):null}),
   foran:(antall=5)=>N.slice(0,antall).map(kort),
   veier:()=>tur&&tur.vei?{sjekket:tur.vei.tid?kl(tur.vei.tid):null,feil:!!tur.vei.feil,meldinger:tur.vei.M.map(m=>({hva:veiTit(m),sted:m.sted,tekst:m.tekst,km:+m.km.toFixed(1),sikker:!m.usikker}))}:null,

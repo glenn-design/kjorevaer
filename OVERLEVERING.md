@@ -79,3 +79,7 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 ## Versjon 15 (25.12.2026)
 - «Satellitt» på kartet: Sentinel-2 fra EOX, uten nøkkel. CC BY-NC-SA 4.0, bare ikke-kommersiell bruk, og kilden må vises på kartet. Skyfritt årsbilde fra 2025, ikke dagens føre. Grovt når man zoomer langt inn.
 - Google: satellittfliser fra Map Tiles API er stengt for kunder i EØS. Maps JavaScript API kan være et alternativ, men krever nøkkel og betalingskort.
+
+## Versjon 16 (25.12.2026)
+- Fire nye bilder: ulykke (ulykkesutsatt strekning), mat (planlagt eller lang pause), stasjon (ukjent om det er åpent, eller tid for hvil) og drikke (kort pause, åpent). Toalett langs veien har fortsatt blå flate.
+- Bildet ligger over tekstfeltet (`#bmotiv`), ikke bak det.
