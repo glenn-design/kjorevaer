@@ -75,3 +75,7 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 - Fast bokmerke for bilen: `/fast` på serveren. Lenken gir tilgang, så den skal ikke deles.
 - Nye verktøy for boten: `meldVarsel` og `turlogg`.
 - En nettside kan ikke åpne nettleseren i bilen eller legge seg foran bilens kart.
+
+## Versjon 15 (25.12.2026)
+- «Satellitt» på kartet: Sentinel-2 fra EOX, uten nøkkel. CC BY-NC-SA 4.0, bare ikke-kommersiell bruk, og kilden må vises på kartet. Skyfritt årsbilde fra 2025, ikke dagens føre. Grovt når man zoomer langt inn.
+- Google: satellittfliser fra Map Tiles API er stengt for kunder i EØS. Maps JavaScript API kan være et alternativ, men krever nøkkel og betalingskort.
