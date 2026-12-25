@@ -1,5 +1,5 @@
 // Stengte veier langs ruten, fra Statens vegvesens trafikkmeldinger. Ren utregning, ingen posisjon sendes.
-import {hav} from './logikk.js?v=12';
+import {hav} from './logikk.js?v=13';
 export const KILDE='https://traffic-info.atlas.vegvesen.no/traffic-information/messages?lang=no&include=geometry';
 export const HODE={'X-System-ID':'kjorevaer',Accept:'application/vnd.svv.v1+geo+json'};
 const tett=(L,steg)=>{const ut=[];for(let i=0;i<L.length;i++){if(i){const a=L[i-1],b=L[i],n=Math.min(400,Math.floor(hav(a,b)/steg));for(let j=1;j<=n;j++){const f=j/(n+1);ut.push(a.map((v,k)=>v+f*(b[k]-v)))}}ut.push(L[i])}return ut};

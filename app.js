@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=12';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=12';import {steg,FOER,raad} from './alarm.js?v=12';import {KILDE,HODE,veimeldinger} from './vei.js?v=12';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=12';import {BILDER,bildeFor,motSol} from './bilder.js?v=12';import {lagGrok,AARSAK} from './grok.js?v=12';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=13';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=13';import {steg,FOER,raad} from './alarm.js?v=13';import {KILDE,HODE,veimeldinger} from './vei.js?v=13';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=13';import {BILDER,bildeFor,motSol} from './bilder.js?v=13';import {lagGrok,AARSAK} from './grok.js?v=13';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -90,7 +90,7 @@ function tegn(){if(!tur)return;N=regn();const her=der&&der.pa,neste=N.find(q=>!q
 function vis(i){const q=N[i];if(!q)return;folg=false;const a=vedKm(tur.L,q.km),b=vedKm(tur.L,q.note&&!q.ul?q.km:q.til),B=L.latLngBounds([[a[0],a[1]],[b[0],b[1]]]);kart.fitBounds(B,{maxZoom:13,padding:[40,40]});const m=vedKm(tur.L,q.note&&!q.ul?q.km:(q.km+q.til)/2);
   L.popup({maxWidth:270}).setLatLng([m[0],m[1]]).setContent(`<b>${q.nr}. ${esc(q.note?q.fet:NAVN[q.type])}</b><br>${esc(q.note?q.tekst:[stedFor(q),maal(q)].filter(Boolean).join('. '))}<br>Om ${kmt(q.avst)} km, kl. ${kl(q.tid)}`).openOn(kart);$('kart').scrollIntoView({block:'nearest'});knapper()}
 function hele(){folg=false;if(tur)kart.fitBounds(tur.L.map(q=>[q[0],q[1]]),{padding:[24,24]});knapper()}
-function knapper(){$('pos').setAttribute('aria-pressed',vakt!=null);$('pos').textContent=vakt==null?'Start turen':der&&!folg?'Følg oss på kartet':'Posisjon er på';$('stemme').setAttribute('aria-pressed',stemme);$('plan').hidden=!(tur&&tur.egen&&turer.length);$('hele').hidden=!tur;$('simuler').hidden=!tur;$('simuler').textContent=sim?'Stopp simuleringen':'Simuler nå';
+function knapper(){$('pos').setAttribute('aria-pressed',vakt!=null);$('pos').textContent=vakt==null?'Start turen':der&&!folg?'Følg oss på kartet':'Stopp turen';$('stemme').setAttribute('aria-pressed',stemme);$('plan').hidden=!(tur&&tur.egen&&turer.length);$('hele').hidden=!tur;$('simuler').hidden=!tur;$('simuler').textContent=sim?'Stopp simuleringen':'Simuler nå';
   $('turvalg').hidden=turer.length<2||!!(tur&&tur.egen);$('turvalg').innerHTML=turer.map((t,i)=>`<button data-t="${i}" aria-pressed="${i===valgt}">${esc(t.kort||t.navn)}</button>`).join('')}
 
 // --- stemme: 20 km før, og når dere kjører inn i strekningen
@@ -150,7 +150,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
 
 // --- pauser: toalett og drikke omtrent hvert 45. minutt
 let STEDER=null,folk=les('folk')||[],PS={};
-const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=12');return STEDER};
+const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=13');return STEDER};
 async function pauserFor(T){if(T.F)return;try{const S=await hentSteder();if(tur!==T)return;T.F=langsRuten(T.L,S);husk();tegn()}catch{if(tur===T)T.Ffeil=true}}
 const stoppMin=T=>(T.stopp||[]).map(q=>({...q,minutt:vedKm(T.L,q.km)[3]})),navnListe=()=>folk.length<2?folk[0]||'':folk.slice(0,-1).join(', ')+' eller '+folk.at(-1);
 const pauseNavn=p=>p.navn||(p.slag==='wc'?'toalett langs veien':'pausested');
@@ -259,7 +259,7 @@ $('nod').onclick=nod;$('nodlukk').onclick=()=>$('noddlg').close();$('nodkopi').o
 
 // --- inngang for en stemmeassistent, for eksempel Grok. Se OVERLEVERING.md. Ingenting sendes ut herfra av seg selv.
 const kort=q=>({hva:q.note?q.fet:NAVN[q.type],sted:q.note?q.tekst:stedFor(q),omKm:+q.avst.toFixed(1),kl:kl(q.tid),lengdeKm:q.til?+(q.til-Math.max(q.fra??q.km,q.km)).toFixed(1):null});
-window.kjorevaer={versjon:12,
+window.kjorevaer={versjon:13,
   status:()=>({kjorer:!!(der&&der.pa),simulering:!!sim,tur:tur?tur.navn:null,kmIgjen:tur&&der&&der.pa?+(tur.L.at(-1)[2]-der.km).toFixed(1):null,framme:tur&&tur.P.at(-1).tid?kl(tur.P.at(-1).tid):null,utsattNaa:akt.map(z=>({hva:tittel(z),igjenKm:der?+(z.til-der.km).toFixed(1):null})),raad:raad(akt.map(z=>z.type)),varslerVirker:vakt!=null&&!mistet,vaerHentet:tur&&tur.hentet?kl(tur.hentet):null}),
   foran:(antall=5)=>N.slice(0,antall).map(kort),
   veier:()=>tur&&tur.vei?{sjekket:tur.vei.tid?kl(tur.vei.tid):null,feil:!!tur.vei.feil,meldinger:tur.vei.M.map(m=>({hva:veiTit(m),sted:m.sted,tekst:m.tekst,km:+m.km.toFixed(1),sikker:!m.usikker}))}:null,
@@ -304,6 +304,6 @@ async function bilSteg(){const g=grokOppsett();if(!bil||!g||!g.b||sim||document.
     if(j.vis&&j.vis.id!==sistVis){sistVis=j.vis.id;visSted(j.vis)}}
   catch{$('bilstatus').hidden=false;$('bilstatus').textContent='Får ikke kontakt med Grok-tjenesten. Varslene på skjermen virker som før.'}finally{bilOpptatt=false}}
 function visSted(v){viserTil=na()+12000;kart.closePopup();iRo(()=>{kart.setView([v.lat,v.lon],13);L.popup({maxWidth:270}).setLatLng([v.lat,v.lon]).setContent(`<b>${esc(v.hva)}</b>`).openOn(kart)});$('kart').scrollIntoView({block:'nearest'});setTimeout(()=>{if(folg&&der&&!akt.length){kart.closePopup();iRo(()=>der&&kart.setView([der.lat,der.lon],11))}},12500)}
-kobleknapp();if(bil){document.body.classList.add('bil');setInterval(bilSteg,4000);setTimeout(bilSteg,1500)}
+kobleknapp();if(bil){document.body.classList.add('bil');new ResizeObserver(()=>document.documentElement.style.setProperty('--bunn',$('bunn').offsetHeight+10+'px')).observe($('bunn'));setInterval(bilSteg,4000);setTimeout(bilSteg,1500)}
 // hentes i ro og mak, så bildene er klare når dekningen er dårlig
 setTimeout(()=>BILDER.forEach(b=>{new Image().src=`bilder/${b}.jpg`}),4000);
