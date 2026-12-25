@@ -3,12 +3,12 @@ export const hav=(a,b)=>{const p=Math.PI/180,x=Math.sin((b[0]-a[0])*p/2)**2+Math
 export const NAVN={sno:'Snø eller sludd',glatt:'Kan være glatt',vind:'Sterk vind',take:'Tåke',regn:'Kraftig regn'};
 
 /** OSRM-svar -> linje [lat,lon,km,min] med minst 40 m mellom punktene, og fergene på veien. */
-export function lagLinje(r){let km=0,min=0;const L=[],ferger=[];
-  for(const l of r.legs)for(const s of l.steps){const c=s.geometry.coordinates.map(q=>[q[1],q[0]]);let S=0;for(let i=1;i<c.length;i++)S+=hav(c[i-1],c[i]);
+export function lagLinje(r){let km=0,min=0;const refs=new Set();const L=[],ferger=[];
+  for(const l of r.legs)for(const s of l.steps){if(s.ref)refs.add(s.ref);const c=s.geometry.coordinates.map(q=>[q[1],q[0]]);let S=0;for(let i=1;i<c.length;i++)S+=hav(c[i-1],c[i]);
     if(s.mode==='ferry')ferger.push({lat:c[0][0],lon:c[0][1],navn:s.name||''});
     const k0=km,m0=min;let d=0;c.forEach((q,i)=>{if(i)d+=hav(c[i-1],q);const f=S?d/S:0;L.push([q[0],q[1],k0+f*s.distance/1000,m0+f*s.duration/60])});km=k0+s.distance/1000;min=m0+s.duration/60}
   const T=L.filter((q,i)=>!i||i===L.length-1);let sist=L[0];const ut=[L[0]];for(const q of L){if(q[2]-sist[2]>=.04){ut.push(q);sist=q}}if(ut.at(-1)!==L.at(-1))ut.push(T.at(-1));
-  return{L:ut.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5),+q[2].toFixed(3),+q[3].toFixed(3)]),ferger}}
+  return{L:ut.map(q=>[+q[0].toFixed(5),+q[1].toFixed(5),+q[2].toFixed(3),+q[3].toFixed(3)]),ferger,refs:[...refs]}}
 
 /** Nærmeste sted på linja. Går ruten to ganger samme vei, velges det som ligger nærmest forrige km. */
 export function naermest(L,pos,hint=null){const kx=111.32*Math.cos(pos[0]*Math.PI/180),ky=110.57;const K=[];let best=1e9;

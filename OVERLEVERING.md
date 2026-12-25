@@ -64,3 +64,14 @@ Når et værvarsel starter, vises et bilde av føret over hele skjermen i sju se
 ## Kilder
 
 Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens vegvesen. Kart og stedsnavn: Kartverket. Rute: OSRM. Bensinstasjoner: © OpenStreetMap-bidragsytere (ODbL).
+
+## Versjon 14 (25.12.2026)
+- `vekt.js`: hva som er viktigst, store værskifter, og når siden starter turen selv (avreisetid, bilen kjører langs ruten, eller siden åpnes igjen underveis). «Stopp turen» overstyrer.
+- `hendelser.js`: politiloggen (NLOD 2.0) kobles til ruten med kommune, veinummer og stedsnavn. `vei.js` kjenner nå ulykke, kolonne, hindring og føre.
+- Serveren (`strom.mjs`, `/hendelser`) henter Vegvesenet hvert 45. sekund og politiet hvert 20. sekund, bare når noen spør. Uten server: Vegvesenet direkte hvert tiende minutt.
+- `engelsk.js`: alt Grok sier høyt. Skjermen er på norsk. Valget ligger under «La Grok lese opp varslene».
+- Robotstemmen brukes bare når Grok ikke er koblet til, eller som siste utvei ved fare.
+- `status.js`: lampa øverst til høyre. Gul: liten feil. Oransje: noe viktig mangler. Rød: varsler virker ikke.
+- Fast bokmerke for bilen: `/fast` på serveren. Lenken gir tilgang, så den skal ikke deles.
+- Nye verktøy for boten: `meldVarsel` og `turlogg`.
+- En nettside kan ikke åpne nettleseren i bilen eller legge seg foran bilens kart.
