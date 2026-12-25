@@ -355,7 +355,7 @@ function visBrief(tit,lese=true){if(!BR||!$('brief')||!tur||sim||document.hidden
   try{$('brief').hidden=false;tegnBrief();let sist=Date.now();brief.tm=setInterval(()=>{try{const t=Date.now(),d=t-sist;sist=t;if(!brief)return;if(sim||!tur)return lukkBrief();tegnBrief();if(!$('bilde').hidden)return;if(brief.klar)brief.sett+=d;
       if(!brief.lest&&stemme&&t>taleTil+400&&(brief.klar?t-brief.klar>1200:t-brief.fra>3e4)&&ferskPos()){brief.lest=true;const x=BR.tale(brief.b,paaEngelsk());if(x){snakk(x);briefTale=taleTil;brief.sett=Math.min(brief.sett,4e3)}}
       if(t-brief.fra>2e3&&brief.b.E.length)$('brkart').classList.remove('ny');if(brief.sett>BRTID||t-brief.fra>75e3)lukkBrief(true);else if(!ferskPos()&&t-brief.fra>35e3&&!brief.b.E.length)utsettBrief()}catch(e){lukkBrief()}},1000);return true}catch(e){lukkBrief();return false}}
-const BRTID=2e4,fortsettBrief=()=>Date.now()-briefSist>6e5&&visBrief('Turen fortsetter');addEventListener('keydown',e=>{if(e.key==='Escape')lukkBrief()});if($('brief'))$('brief').onclick=()=>lukkBrief();if($('timen'))$('timen').onclick=e=>{e.stopPropagation();if(!visBrief('Den neste timen',false))$('melding').textContent='Fikk ikke vist den neste timen akkurat nå.'};
+const BRTID=2e4,fortsettBrief=()=>Date.now()-briefSist>3e5&&visBrief('Turen fortsetter');addEventListener('keydown',e=>{if(e.key==='Escape')lukkBrief()});if($('brief'))$('brief').onclick=()=>lukkBrief();if($('timen'))$('timen').onclick=e=>{e.stopPropagation();if(!visBrief('Den neste timen',false))$('melding').textContent='Fikk ikke vist den neste timen akkurat nå.'};
 
 // --- våkner selv: ved avgang, når bilen kjører langs ruten, og når siden åpnes igjen midt i turen
 let anker0=null,flyttetKm=0,paaRuten=false,sistFlytt=0,posLov=false,posNei=false;
