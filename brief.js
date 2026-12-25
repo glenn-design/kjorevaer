@@ -2,9 +2,9 @@
 export const TIME=36e5,MAKS=4;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const n0=v=>String(Math.round(v)).replace('-','−').replace(/^−0$/,'0'),n1=v=>v.toFixed(1).replace('.',','),km=k=>k<10?n1(k):n0(k);
-const om=m=>m<1?'nå':`om ${n0(m)} min`;
+const om=(m,avreise)=>m<1?(avreise?'fra start':'nå'):avreise?`${n0(m)} min etter avreise`:`om ${n0(m)} min`;
 /** Vekt i overskriften: stengt vei, meldt ulykke, fare her og nå, andre meldinger, vær, ulykkesstrekning, sol, pause, annet. */
-const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:e.vaer&&e.naa?2:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
+const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:e.vaer&&e.naa?2:e.lav?4.5:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
 /** s: {t0, slutt, km0, km1, P:[{w}], hull, E:[{slag,tit,sub,raad,t,til,km,kmTil,alvor,usikker}], kilder:[{navn,st,tekst}], pos} -> det som vises. */
 export function briefing(s){const K=s.kilder||[],venter=K.filter(k=>k.st==='venter'),feil=K.filter(k=>k.st==='feil');
   if(!s.pos)return{klar:false,E:[],flere:0,K,tit:s.sent?'Finner ikke posisjonen':'Finner posisjonen',sub:s.sent?'Uten den vet ikke siden hva som venter den neste timen.':'Så regnes den neste timen ut.',hoyt:false,M:null,venter:true};
@@ -13,16 +13,16 @@ export function briefing(s){const K=s.kilder||[],venter=K.filter(k=>k.st==='vent
   const W=(s.P||[]).map(p=>p.w).filter(Boolean),tall=(f,g)=>{const A=W.map(f).filter(v=>v!=null&&!isNaN(v));return A.length?g(...A):null};
   const M=W.length?{tMin:tall(w=>w.t,Math.min),tMaks:tall(w=>w.t,Math.max),kast:tall(w=>w.g,Math.max),vind:tall(w=>w.v,Math.max),mm:tall(w=>w.mm/(w.h||1),Math.max)}:null;
   const mangler=feil.map(k=>k.navn).concat(s.hull&&!feil.some(k=>k.navn==='Vær')?['Vær for deler av timen']:[]),huller=mangler.length?`Mangler: ${mangler.join(', ').toLowerCase()}.`:'';
-  let tit,sub;if(fare){tit=`${topp.usikker?'Kan gjelde dere: '+topp.tit.toLowerCase():topp.tit} ${topp.t>=s.t0+TIME?`om ${km(topp.km-s.km0)} km`:om(topp.min)}`;sub=topp.raad||''}
+  let tit,sub;if(fare){tit=`${topp.usikker?'Kan gjelde dere: '+topp.tit.toLowerCase():topp.tit}${topp.fast?'':' '+(topp.t>=s.t0+TIME?`om ${km(topp.km-s.km0)} km`:om(topp.min,s.avreise))}`;sub=topp.raad||''}
   else if(venter.length){tit='Kildene svarer';sub=`Venter på: ${venter.map(k=>k.navn).join(', ').toLowerCase()}.`}
   else if(huller){tit='Vet ikke nok om den neste timen';sub='Følg ekstra godt med.'}
   else{tit='Ingen meldte farer den neste timen';sub='Kjør etter forholdene. Det kan være glatt uten at det er meldt.'}
-  return{klar:!venter.length,E,flere:alle.length-E.length,K,tit,sub,huller:venter.length&&!fare?'':huller,hoyt:!!fare,rod:!!topp&&(topp.v<=2||topp.v===4),topp:fare?topp:null,M,venter:venter.length>0}}
+  return{klar:!venter.length,avreise:!!s.avreise,E,flere:alle.length-E.length,K,tit,sub,huller:venter.length&&!fare?'':huller,hoyt:!!fare,rod:!!topp&&(topp.v<=2||topp.v===4),topp:fare?topp:null,M,venter:venter.length>0}}
 /** Én kort opplesing. Bare det viktigste, og aldri at det er trygt. */
-export function tale(b,en,navnE=e=>e.titE||e.tit){if(!b.M&&!b.E.length&&!b.klar)return'';const T=b.E.filter(e=>e.v<=6).sort((a,c)=>a.v-c.v||a.t-c.t).slice(0,2).sort((a,c)=>a.t-c.t),m=e=>Math.max(1,Math.round(e.min)),g=x=>x<0?`minus ${-x}`:String(x);
+export function tale(b,en,navnE=e=>e.titE||e.tit){if(!b.M&&!b.E.length&&!b.klar)return'';const T=b.E.filter(e=>e.v<=6).sort((a,c)=>a.v-c.v||a.t-c.t).slice(0,2).sort((a,c)=>a.t-c.t),m=e=>Math.max(1,Math.round(e.min)),A=b.avreise,g=x=>x<0?`minus ${-x}`:String(x);
   const k=b.M&&b.M.tMin!=null?Math.round(b.M.tMin):null;
-  if(en)return['Briefing for the next hour.',...(T.length?T.map(e=>`${e.usikker?'Possibly on your road: ':''}${navnE(e)} ${e.naa?'here now':e.langt?'further ahead':`in about ${m(e)===1?'one minute':m(e)+' minutes'}`}.`):[b.huller?'Some data is missing, so pay extra attention.':'No hazards reported. Conditions can still change.']),k==null?'':`Lowest temperature ${g(k)} ${Math.abs(k)===1?'degree':'degrees'}.`,T.length&&b.huller?'Some data is missing.':''].filter(Boolean).join(' ');
-  return['Dette venter den neste timen.',...(T.length?T.map(e=>`${e.usikker?'Kan gjelde dere: ':''}${e.tit} ${e.naa?'her nå':e.langt?'lenger framme':`om cirka ${m(e)===1?'ett minutt':m(e)+' minutter'}`}.`):[b.huller?'Noen data mangler, så følg ekstra godt med.':'Ingen farer er meldt. Forholdene kan likevel endre seg.']),k==null?'':`Kaldest ${g(k)} ${Math.abs(k)===1?'grad':'grader'}.`,T.length&&b.huller?'Noen data mangler.':''].filter(Boolean).join(' ')}
+  if(en)return['Briefing for the next hour.',...(T.length?T.map(e=>`${e.usikker?'Possibly on your road: ':''}${navnE(e)}${e.fast?'':' '+(e.naa?(A?'from the start':'here now'):e.langt?'further ahead':A?`about ${m(e)===1?'one minute':m(e)+' minutes'} after departure`:`in about ${m(e)===1?'one minute':m(e)+' minutes'}`)}.`):[b.huller?'Some data is missing, so pay extra attention.':'No hazards reported. Conditions can still change.']),k==null?'':`Lowest temperature ${g(k)} ${Math.abs(k)===1?'degree':'degrees'}.`,T.length&&b.huller?'Some data is missing.':''].filter(Boolean).join(' ');
+  return['Dette venter den neste timen.',...(T.length?T.map(e=>`${e.usikker?'Kan gjelde dere: ':''}${e.tit}${e.fast?'':' '+(e.naa?(A?'fra start':'her nå'):e.langt?'lenger framme':A?`cirka ${m(e)===1?'ett minutt':m(e)+' minutter'} etter avreise`:`om cirka ${m(e)===1?'ett minutt':m(e)+' minutter'}`)}.`):[b.huller?'Noen data mangler, så følg ekstra godt med.':'Ingen farer er meldt. Forholdene kan likevel endre seg.']),k==null?'':`Kaldest ${g(k)} ${Math.abs(k)===1?'grad':'grader'}.`,T.length&&b.huller?'Noen data mangler.':''].filter(Boolean).join(' ')}
 
 /** Kartet: den ekte ruten den neste timen. L: [lat,lon,km], merker hvert 15. minutt, koordinatnett i ekte grader. */
 export function sporkart({L,E,merker,B=360,H=250}){if(!L||L.length<2)return'';const c=Math.cos(L[0][0]*Math.PI/180),xs=L.map(p=>p[1]*c),ys=L.map(p=>-p[0]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=46,k=Math.min((B-2*pad)/Math.max(x1-x0,.002),(H-2*pad)/Math.max(y1-y0,.002)),dx=(B-k*(x1-x0))/2,dy=(H-k*(y1-y0))/2;
