@@ -16,11 +16,17 @@ export function lagGrok({oppsett,engelsk=()=>true,lydkort,verktoy,kall,vis,still
   const vaken=async()=>{const a=lydkort();if(!a)return null;if(a.state!=='running')await Promise.race([a.resume().catch(()=>{}),new Promise(r=>setTimeout(r,500))]);return a.state==='running'?a:null};
   // --- opplesing. Svarer false når mobilens stemme må ta over.
   const minne=new Map();let klipp=null,klippProv=0;let ko=Promise.resolve(),taleNr=0,kilde=null,sisteFeil=null;
-  const les=tekst=>{const nr=taleNr;const hentLyd=async()=>{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});const k=minne.get(tekst);if(k)return k;const b=await a.decodeAudioData(await post('/tale',{tekst},7000));minne.set(tekst,b);if(minne.size>12)minne.delete(minne.keys().next().value);return b};
+  // Hentes bare når valget er på, så en feil der aldri kan stoppe appen.
+  let E=null,Ehent=null;const egneOrd=()=>Ehent||(Ehent=import('./egneord.js?v=21').then(m=>{E=m.lagEgneOrd({sesjon:async()=>(await post('/sesjon',{},5000)).token,fraB64})}).catch(()=>{Ehent=null}));
+  /** egne: la Grok si det med egne ord. Den faste teksten hentes samtidig, og brukes hvis Grok ikke svarer riktig i tide. */
+  const les=(tekst,egne=false)=>{const nr=taleNr;if(E)E.avbryt(); // en ny beskjed skal aldri vente på Groks egne ord
+const hentLyd=async()=>{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});const k=minne.get(tekst);if(k)return k;const b=await a.decodeAudioData(await post('/tale',{tekst},7000));minne.set(tekst,b);if(minne.size>12)minne.delete(minne.keys().next().value);return b};
     // ett nytt forsøk ved dårlig dekning, men ikke når kontoen eller koden er årsaken
-    const lyd=hentLyd().catch(e=>{if(e.aarsak!=='nett')throw e;return hentLyd()});const klar=vent(lyd,12000);klar.catch(()=>{});lyd.catch(()=>{});
+    const fast=hentLyd().catch(e=>{if(e.aarsak!=='nett')throw e;return hentLyd()});let lyd=fast;
+    if(egne&&!E)egneOrd(); // ikke klar ennå: les den faste teksten nå, og ha den klar til neste gang
+    if(egne&&E&&!S){fast.catch(()=>{});lyd=E.si(tekst).then(({lyd:f})=>{const a=lydkort(),b=a.createBuffer(1,f.length,24000);b.copyToChannel(f,0);return b}).catch(()=>fast)}const klar=vent(lyd,12000);klar.catch(()=>{});lyd.catch(()=>{});
     const min=ko.then(async()=>{try{const b=await klar;if(nr!==taleNr)return true;const a=lydkort();await new Promise(r=>{kilde=a.createBufferSource();kilde.buffer=b;kilde.connect(a.destination);kilde.onended=()=>{kilde=null;r()};kilde.start();setTimeout(r,b.duration*1000+1500)});kilde=null;sisteFeil=null;return true}catch(e){sisteFeil=e.aarsak||'nett';return nr!==taleNr}});ko=min.then(()=>{},()=>{});return min};
-  const ti=()=>{taleNr++;try{kilde&&kilde.stop()}catch{}kilde=null};
+  const ti=()=>{taleNr++;if(E)E.avbryt();try{kilde&&kilde.stop()}catch{}kilde=null};
   // Et ferdig hentet varsel i Groks stemme, til steder uten dekning.
   const klargjor=async()=>{if(klipp||Date.now()-klippProv<6e4)return;klippProv=Date.now();try{const a=await vaken();if(a)klipp=await a.decodeAudioData(await post('/tale',{tekst:engelsk()?'Important alert. Slow down and pay extra attention.':'Viktig varsel. Senk farten og følg ekstra godt med.'},9000))}catch{}};
   const reserve=()=>{const a=lydkort();if(!klipp||!a||a.state!=='running')return false;kilde=a.createBufferSource();kilde.buffer=klipp;kilde.connect(a.destination);kilde.start();return true};
@@ -33,7 +39,7 @@ export function lagGrok({oppsett,engelsk=()=>true,lydkort,verktoy,kall,vis,still
     try{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});if(!navigator.mediaDevices)throw Object.assign(new Error('mik'),{aarsak:'mikrofon'});
       const nokkel=post('/sesjon',{},12000);nokkel.catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
       let str;try{str=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{throw Object.assign(new Error('mik'),{aarsak:'mikrofon'})}
-      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=20');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
+      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=21');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
       const ws=s.ws=new WebSocket('wss://api.grok.com/v1/realtime?model=grok-voice-latest',['xai-client-secret.'+token]),send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
       const frist=setTimeout(()=>{if(S===s&&!s.klar)lukk(AARSAK.nett)},10000);
       ws.onopen=()=>send({type:'session.update',session:{instructions:instruks(),voice:'eve',reasoning:{effort:'none'},turn_detection:{type:'server_vad'},tools:verktoy(),audio:{input:{format:{type:'audio/pcm',rate:16000}},output:{format:{type:'audio/pcm',rate:24000}}}}});
@@ -51,4 +57,4 @@ export function lagGrok({oppsett,engelsk=()=>true,lydkort,verktoy,kall,vis,still
     }catch(e){if(S===s)lukk(AARSAK[e.aarsak]||AARSAK.nett)}}
   /** Et varsel går foran samtalen: Grok tier, og mikrofonen sender ikke mens varselet leses. */
   const demp=ms=>{if(!S)return;S.dempet=Math.max(S.dempet,Date.now()+ms);S.sist=Date.now();stoppLyd(S)};
-  return{glem:()=>{klipp=null;klippProv=0;klargjor()},les,ti,klargjor,reserve,leser:()=>!!kilde,start,lukk,demp,feil:()=>sisteFeil,aktiv:()=>!!S}}
+  return{egneKlar:egneOrd,egneFeil:()=>E?E.sist():'lastes',glem:()=>{klipp=null;klippProv=0;klargjor()},les,ti,klargjor,reserve,leser:()=>!!kilde,start,lukk,demp,feil:()=>sisteFeil,aktiv:()=>!!S}}
