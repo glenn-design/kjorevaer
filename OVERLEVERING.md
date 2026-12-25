@@ -90,3 +90,9 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 
 ## Versjon 18 (25.12.2026)
 - På mobilen avsluttes viktige varsler med en bønn til passasjeren om å åpne nettleseren i bilen. En nettside kan ikke åpne den selv, og kan ikke avbryte lyden i bilen.
+
+## Versjon 19 (25.12.2026), etter feilprøve
+- «Henter nå»-merkene ble lagret med turen. Ble siden lukket eller turen valgt på nytt midt i en henting, ble vær og ulykker aldri hentet igjen. Merkene fjernes nå når turen leses inn.
+- Siden bytter ikke til neste planlagte tur mens dere kjører, selv om dere er mer enn tre timer forsinket.
+- Er turene borte fra nettleseren i bilen, hentes de på nytt fra bokmerket.
+- Skrifttypen lastes ved siden av, så siden starter selv om Google Fonts henger.
