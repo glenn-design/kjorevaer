@@ -83,3 +83,7 @@ Vær: MET Norge (Yr). Ulykker, trafikkmengde, toaletter og veimeldinger: Statens
 ## Versjon 16 (25.12.2026)
 - Fire nye bilder: ulykke (ulykkesutsatt strekning), mat (planlagt eller lang pause), stasjon (ukjent om det er åpent, eller tid for hvil) og drikke (kort pause, åpent). Toalett langs veien har fortsatt blå flate.
 - Bildet ligger over tekstfeltet (`#bmotiv`), ikke bak det.
+
+## Versjon 17 (25.12.2026)
+- Kartet langs ruten lagres på forhånd (`fliser.js`), ca. 1700 biter og 150 MB. I bilen av seg selv, på mobilen med knappen «Lagre kartet». Framdriften står under statuslampen. Mangler noe, prøver siden igjen hvert 45. sekund.
+- Automatisk zoom stopper på 13, så den aldri går dypere enn det som er lagret.

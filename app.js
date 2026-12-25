@@ -1,4 +1,4 @@
-import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=16';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=16';import {steg,FOER,raad} from './alarm.js?v=16';import {KILDE,HODE,veimeldinger} from './vei.js?v=16';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=16';import {BILDER,PAUSEBILDER,pauseBilde,bildeFor,motSol} from './bilder.js?v=16';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=16';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=16';import {drift,ORD,FARGE} from './status.js?v=16';import * as EN from './engelsk.js?v=16';import {lagGrok,AARSAK} from './grok.js?v=16';
+import {hav,NAVN,lagLinje,naermest,vedKm,utvalg,passering,vaer,krymp,utsatt,inni} from './logikk.js?v=17';import {hentUlykker,utsatteUlykker} from './ulykker.js?v=17';import {steg,FOER,raad} from './alarm.js?v=17';import {KILDE,HODE,veimeldinger} from './vei.js?v=17';import {langsRuten,nestePause,aapent,VARSEL,HVIL} from './pause.js?v=17';import {BILDER,PAUSEBILDER,pauseBilde,bildeFor,motSol} from './bilder.js?v=17';import {vaerskifte,ferdig,vekk,lagKo,KRITISK,VIKTIG,VANLIG} from './vekt.js?v=17';import {HVA,RAAD as HRAAD,politi,politiLinje,stedsord,ruteVeier,kommune} from './hendelser.js?v=17';import {KARTURL,DYPEST,fliser} from './fliser.js?v=17';import {drift,ORD,FARGE} from './status.js?v=17';import * as EN from './engelsk.js?v=17';import {lagGrok,AARSAK} from './grok.js?v=17';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const lagre=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}},les=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const kl=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}).format(t).replace(':','.'),dag=t=>new Intl.DateTimeFormat('nb-NO',{timeZone:'Europe/Oslo',weekday:'long'}).format(t);
@@ -55,7 +55,14 @@ async function ulykkerFor(T){if(T.ul&&!T.ul.feil||T.ulTravel)return;T.ulTravel=t
   const{U,feil}=await hentUlykker(T.L,h),Z=await utsatteUlykker(T.L,U,h);if(tur!==T)return;T.ul={Z,feil}}catch{if(tur===T)T.ul=T.ul||{Z:[],feil:-1}}finally{delete T.ulTravel}
   if(tur===T){husk();tegn()}}
 const husk=()=>{if(tur)lagre(tur.egen?'egen':'rute'+valgt,tur)};
-const forvarm=T=>{for(const z of[8,10,11]){const S=new Set(T.P.map(p=>{const n=2**z,r=p.lat*Math.PI/180;return Math.floor((p.lon+180)/360*n)+'/'+Math.floor((1-Math.asinh(Math.tan(r))/Math.PI)/2*n)}));flere([...S],4,async q=>{const[x,y]=q.split('/');try{await fetch(`https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/${z}/${y}/${x}.png`)}catch{}})}};
+// Kartet langs ruten lagres på forhånd, så det virker uten dekning. I bilen av seg selv, på mobilen med en knapp.
+let KL={T:null,n:0,av:0,feil:0,gaar:false},kartTm=null;
+async function forvarm(T,alt=bil||les('kartned')){if(!T||!T.L||KL.gaar||!('caches'in window))return;const F=fliser(T.L,der&&der.pa&&der.km||0),G=alt?F:F.filter(f=>+f.split('/')[0]<12);
+  KL={T,alt,n:0,av:G.length,feil:0,gaar:true,full:false};clearTimeout(kartTm);let paaRad=0;const K=await caches.open('kart').catch(()=>null);if(!K){KL.gaar=false;KL.feil=1;return}
+  await flere(G,5,async f=>{if(tur!==T||paaRad>9||KL.full){return}const u=KARTURL+f+'.png';try{if(!await K.match(u)){const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw 0;try{await K.put(u,r)}catch{KL.full=true;throw 0}}KL.n++;paaRad=0}catch{KL.feil++;paaRad++}kartKnapp()});
+  KL.gaar=false;kartKnapp();if(tur!==T)return forvarm(tur);if(KL.n<KL.av&&!KL.full)kartTm=setTimeout(()=>forvarm(tur),45000)}
+function kartKnapp(){const b=$('kartned');b.hidden=bil||!tur||!!les('kartned')&&!KL.gaar&&KL.n>=KL.av;b.textContent=KL.gaar&&KL.alt?`Lagrer kartet: ${Math.floor(100*KL.n/Math.max(1,KL.av))} %`:'Lagre kartet (ca. 150 MB)'}
+$('kartned').onclick=()=>{lagre('kartned',true);if(KL.gaar)KL.alt=true;const v=()=>KL.gaar?setTimeout(v,500):forvarm(tur,true);v()};
 
 // --- veimeldinger og politimeldinger: hvert minutt underveis via serveren, ellers Vegvesenet direkte hvert tiende minutt
 let tjenesteFeil=false,strom={h:{},j:null},direkte={tid:0,j:null};
@@ -183,7 +190,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
   if(r.nye.length){const mest=r.nye.find(z=>z.ul)||r.nye[0];clearTimeout(gronnTm);if(!var_)foerZoom=Math.min(12,Math.max(9,kart.getZoom()));pling(false);sistPling=na();
     const vz=r.nye.find(z=>!z.ul)||mest;ekstra=BILDETID;visBilde(bildeFor(vz)||'',omTekst(vz),(vz.ul?`${vz.n} ulykker med personskade siden ${vz.siden}. `:'')+raad(r.nye.map(z=>z.type)),KRITISK);loggfor('Varsel',varselTekst(r.nye,akt));if(sim)sim.stopp='bilde';const nye=r.nye;clearTimeout(taleTm);if(stemme)taleTm=setTimeout(()=>{if(akt.length)snakk(si2(varselTekst(nye,akt),varselEn(nye,akt)),'beskjed',KRITISK)},2100);
     // først stedet, så følger kartet dere mens strekningen er merket
-    folg=true;viserTil=na()+7000+ekstra;kart.closePopup();const a=vedKm(tur.L,Math.max(mest.fra,der.km)),b=vedKm(tur.L,Math.min(mest.til,Math.max(mest.fra,der.km)+3));iRo(()=>kart.fitBounds([[a[0],a[1]],[b[0],b[1]]],{maxZoom:14,padding:[50,60]}));
+    folg=true;viserTil=na()+7000+ekstra;kart.closePopup();const a=vedKm(tur.L,Math.max(mest.fra,der.km)),b=vedKm(tur.L,Math.min(mest.til,Math.max(mest.fra,der.km)+3));iRo(()=>kart.fitBounds([[a[0],a[1]],[b[0],b[1]]],{maxZoom:DYPEST,padding:[50,60]}));
     clearTimeout(visTm);visTm=setTimeout(()=>{viserTil=0;if(folg&&der&&akt.length)iRo(()=>der&&kart.setView([der.lat,der.lon],sim?11:13))},7000+ekstra);$('kart').scrollIntoView({block:'nearest'})}
   if(r.ute){tomBilder(q=>q.lokal&&q.niv===KRITISK);loggfor('Ute av området','Dere er ute av det utsatte området.');if(sim)sim.stopp='gronn';lagA.clearLayers();strek='';prikk=null;clearTimeout(visTm);viserTil=0;pling(true);const p=[der.lat,der.lon];prikk=L.marker(p,{icon:L.divIcon({className:'',html:'<div class="prikk gronn"></div>',iconSize:[56,56]}),interactive:false,zIndexOffset:900}).addTo(lagA);
     $('alarm').hidden=false;$('alarm').className='gronn';$('atekst').textContent='Dere er ute av det utsatte området';if(folg){viserTil=na()+1500;iRo(()=>kart.setView(p,foerZoom))}gronnTm=setTimeout(()=>{if(!akt.length)slukk()},9000);$('araad').textContent='';knapper();return}
@@ -197,7 +204,7 @@ function alarmer(){if(!tur)return;if(aktTur!==tur.id){slukk();aktTur=tur.id}
 
 // --- pauser: toalett og drikke omtrent hvert 45. minutt
 let STEDER=null,folk=les('folk')||[],PS={};
-const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=16');return STEDER};
+const hentSteder=async()=>{if(!STEDER)STEDER=await hent('steder.json?v=17');return STEDER};
 async function pauserFor(T){if(T.F)return;try{const S=await hentSteder();if(tur!==T)return;T.F=langsRuten(T.L,S);husk();tegn()}catch{if(tur===T)T.Ffeil=true}}
 const stoppMin=T=>(T.stopp||[]).map(q=>({...q,minutt:vedKm(T.L,q.km)[3]})),navnListe=()=>folk.length<2?folk[0]||'':folk.slice(0,-1).join(', ')+' eller '+folk.at(-1);
 const pauseNavn=p=>p.navn||(p.slag==='wc'?'toalett langs veien':'pausested');
@@ -271,7 +278,7 @@ async function simuler(){if(simGml){avslutt();return}if(!tur)return;if(vakt!=nul
     if(km>=maks)break;await pause(35)}
   if(!ferdig()){avslutt();$('melding').textContent='Simuleringen er ferdig. Alle varslene står i lista under.';hele()}}
 $('simuler').onclick=simuler;$('simstopp').onclick=avslutt;$('simneste').onclick=()=>{if(sim)sim.hopp=true};$('simskjul').onclick=()=>{$('simliste').hidden=true};
-$('simol').onclick=e=>{const b=e.target.closest('button');if(!b)return;avslutt();const v=simV[+b.dataset.v];if(!v.z){const m=v.p?[v.p.lat??vedKm(tur.L,v.p.km)[0],v.p.lon??vedKm(tur.L,v.p.km)[1]]:vedKm(tur.L,v.km);folg=false;kart.setView([m[0],m[1]],14);L.popup({maxWidth:270}).setLatLng([m[0],m[1]]).setContent(`<b>${esc(v.tit)}</b><br>Du får beskjed ${kmt(v.km)} km ut på turen, kl. ${kl(v.t)}.`).openOn(kart);$('kart').scrollIntoView({block:'center'});knapper();return}const z=v.z,a=vedKm(tur.L,z.fra),c=vedKm(tur.L,z.til),m=vedKm(tur.L,(z.fra+z.til)/2);folg=false;kart.fitBounds(tur.L.filter(q=>q[2]>=z.fra&&q[2]<=z.til).map(q=>[q[0],q[1]]).concat([[a[0],a[1]],[c[0],c[1]]]),{maxZoom:14,padding:[40,40]});L.popup({maxWidth:270}).setLatLng([m[0],m[1]]).setContent(`<b>${esc(v.tit)}</b><br>Du får beskjed ${kmt(v.km)} km ut på turen, kl. ${kl(v.t)}.`).openOn(kart);$('kart').scrollIntoView({block:'center'});knapper()};
+$('simol').onclick=e=>{const b=e.target.closest('button');if(!b)return;avslutt();const v=simV[+b.dataset.v];if(!v.z){const m=v.p?[v.p.lat??vedKm(tur.L,v.p.km)[0],v.p.lon??vedKm(tur.L,v.p.km)[1]]:vedKm(tur.L,v.km);folg=false;kart.setView([m[0],m[1]],DYPEST);L.popup({maxWidth:270}).setLatLng([m[0],m[1]]).setContent(`<b>${esc(v.tit)}</b><br>Du får beskjed ${kmt(v.km)} km ut på turen, kl. ${kl(v.t)}.`).openOn(kart);$('kart').scrollIntoView({block:'center'});knapper();return}const z=v.z,a=vedKm(tur.L,z.fra),c=vedKm(tur.L,z.til),m=vedKm(tur.L,(z.fra+z.til)/2);folg=false;kart.fitBounds(tur.L.filter(q=>q[2]>=z.fra&&q[2]<=z.til).map(q=>[q[0],q[1]]).concat([[a[0],a[1]],[c[0],c[1]]]),{maxZoom:DYPEST,padding:[40,40]});L.popup({maxWidth:270}).setLatLng([m[0],m[1]]).setContent(`<b>${esc(v.tit)}</b><br>Du får beskjed ${kmt(v.km)} km ut på turen, kl. ${kl(v.t)}.`).openOn(kart);$('kart').scrollIntoView({block:'center'});knapper()};
 
 // --- loggen: varsler og værhendelser underveis. Ligger bare i denne nettleseren, og deles med Grok når delingen er på.
 let L_=(les('logg')||[]).filter(q=>Date.now()-q.t<14*864e5);
@@ -314,7 +321,7 @@ addEventListener('pointerdown',()=>{if(stemme)aapneLyd();if(grok&&annenStemme)gr
 let jsFeil='';addEventListener('error',e=>{if(e.message)jsFeil=String(e.message).slice(0,120)});addEventListener('unhandledrejection',e=>{const m=e.reason&&e.reason.message;if(m)jsFeil=String(m).slice(0,120)});
 let lampeSist=-1;
 function lampe(){const t=Date.now(),mn=x=>x?(t-x)/6e4:null,G=grokOppsett(),T=tur,gf=grok&&annenStemme?grok.feil():null;
-  const d=drift({nett:navigator.onLine!==false,tur:!!T,gaar:vakt!=null,posNei,mistet,posAlder:mn(Math.max(fixTid,tjenerTid)),utenfor:!!(der&&!der.pa),beregnet:tjenerTid>egenTid&&t-tjenerTid<2e4,vaerAlder:T?mn(T.hentet):null,henter:!!(T&&(T.travel||T.vaerTravel)),vaerHull:!!(T&&T.mangler),fareFeil:!!(T&&T.fareFeil),veiAlder:T&&T.vei?mn(T.vei.tid):null,veiFeil:!!(T&&T.vei&&T.vei.feil),politi:!!(T&&T.vei&&T.vei.politi),ul:!!(T&&T.ul),ulFeil:!!(T&&T.ul&&T.ul.feil),pauseFeil:!!(T&&T.Ffeil),grok:!!G,bil,tjenesteFeil,stemme,lyd:!!lyd&&lyd.state==='running',grokFeil:gf?AARSAK[gf]||AARSAK.nett:'',jsFeil});
+  const d=drift({nett:navigator.onLine!==false,tur:!!T,gaar:vakt!=null,posNei,mistet,posAlder:mn(Math.max(fixTid,tjenerTid)),utenfor:!!(der&&!der.pa),beregnet:tjenerTid>egenTid&&t-tjenerTid<2e4,vaerAlder:T?mn(T.hentet):null,henter:!!(T&&(T.travel||T.vaerTravel)),vaerHull:!!(T&&T.mangler),fareFeil:!!(T&&T.fareFeil),veiAlder:T&&T.vei?mn(T.vei.tid):null,veiFeil:!!(T&&T.vei&&T.vei.feil),politi:!!(T&&T.vei&&T.vei.politi),ul:!!(T&&T.ul),ulFeil:!!(T&&T.ul&&T.ul.feil),pauseFeil:!!(T&&T.Ffeil),kart:KL.T===T&&KL.av?{...KL}:null,grok:!!G,bil,tjenesteFeil,stemme,lyd:!!lyd&&lyd.state==='running',grokFeil:gf?AARSAK[gf]||AARSAK.nett:'',jsFeil});
   $('lampe').className=FARGE[d.niv];$('lampe').setAttribute('aria-label','Driftsstatus: '+ORD[d.niv]);$('lampetegn').textContent=d.niv?'!':'';
   if(vakt!=null&&lampeSist>=0&&d.niv!==lampeSist)loggfor('Driftsstatus',ORD[d.niv]+(d.niv?': '+d.R.filter(r=>r.niv===d.niv).map(r=>r.navn).join(', '):''));lampeSist=d.niv;
   if(!$('drift').hidden){$('drifttit').textContent=ORD[d.niv];const H=d.R.map(r=>`<li><i class="${FARGE[r.niv]}"></i><div><b>${esc(r.navn)}</b><span>${esc(r.tekst)}</span>${r.gjor?`<em>${esc(r.gjor)}</em>`:''}</div></li>`).join('');if($('driftol').innerHTML!==H)$('driftol').innerHTML=H}return d}
@@ -323,7 +330,7 @@ setInterval(lampe,2000);setTimeout(lampe,300);
 
 // --- bytte og lage ruter
 async function sett(T){avslutt();$('simliste').hidden=true;tur=T;visVei();utenfor=0;$('varsel').hidden=true;if(der){der.km=null;const q=naermest(T.L,[der.lat,der.lon]);der.pa=q.avst<1;if(der.pa){der.km=q.km;der.min=q.min}der.avst=q.avst}
-  kart.closePopup();if(!der||!folg)hele();tegn();ulykkerFor(T);pauserFor(T);if(!T.hentet||T.mangler||na()-T.hentet>36e5)await frisk(T)}
+  kart.closePopup();if(!der||!folg)hele();tegn();ulykkerFor(T);pauserFor(T);kartKnapp();if(!T.hentet||T.mangler||na()-T.hentet>36e5)await frisk(T)}
 async function frisk(T=tur){if(!T||T.travel)return;T.travel=true;$('melding').textContent='Henter været …';const foer=T.hentet&&!sim&&tur===T?(regn(),Zn):null;try{await vaerFor(T)}finally{delete T.travel}if(tur===T){$('melding').textContent='';husk();tegn();if(foer&&!sim)skifte(foer);forvarm(T)}}
 async function velg(i){const k=++kjor;valgt=i;lagre('valgt',i);lagre('egen',null);avslutt();tur=null;visVei();knapper();let T=les('rute'+i);const gml=T;if(!T||!T.veier){$('melding').textContent='Lager ruten …';try{T=await lagTur(turer[i])}catch{T=gml;if(!T&&k===kjor)$('melding').textContent='Fikk ikke laget ruten. Sjekk dekningen og last siden på nytt.';if(!T)return}}if(k!==kjor)return;$('melding').textContent='';tur=T;husk();await sett(T)}
 const sok={fra:null,til:null,via:null};
@@ -340,6 +347,8 @@ $('skjema').onsubmit=async e=>{e.preventDefault();const feil=t=>{$('dfeil').text
   try{const fra=her?{lat:der.lat,lon:der.lon,navn:'her'}:sok.fra,pl=turer[valgt]||{};const T=await lagTur({navn:`Ny rute til ${sok.til.navn}`,avgang:avg,pts:[fra,sok.via,sok.til].filter(Boolean),notat:(pl.notat||[])});T.egen=true;if(k!==kjor)return;tur=T;husk();$('dlg').close();sett(T)}
   catch(x){feil(/ingen/.test(x.message)?'Fant ingen vei dit. Prøv et annet sted i nærheten.':'Fikk ikke laget ruten. Den gamle er beholdt. Sjekk dekningen og prøv igjen.')}finally{$('lag').disabled=false}};
 $('plan').onclick=()=>velg(valgt);$('hele').onclick=hele;$('liste').onclick=e=>{const b=e.target.closest('button');if(b)vis(+b.dataset.i)};$('turvalg').onclick=e=>{const b=e.target.closest('button');if(b)velg(+b.dataset.t)};
+// starter også når været alt var hentet, og når dere bytter tur
+const kartVakt=()=>{if(tur&&!sim&&!KL.gaar&&KL.T!==tur)forvarm(tur)};setTimeout(kartVakt,4000);setInterval(kartVakt,8000);
 setInterval(()=>{if(!tur||sim)return;if(vakt!=null&&na()-Math.max((tur.vei||{}).tid||0,(tur.vei||{}).feil||0)>(tur.vei&&tur.vei.feil?12e4:grokOppsett()?5e4:6e5))veisjekk();tegn();if((!tur.ul||tur.ul.feil)&&na()-(tur.ulProv||0)>12e4)ulykkerFor(tur);if((na()-(tur.hentet||0)>36e5||tur.mangler)&&na()-(tur.prov||0)>12e4)frisk()},30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){skjultFra=Date.now();return}if(vakt!=null&&!sim&&skjultFra&&Date.now()-skjultFra>6e4){const m=n0((Date.now()-skjultFra)/6e4);$('melding').textContent=`Siden var skjult i ${m} min. Da virket ikke varslene.`;loggfor('Siden var skjult',`I ${m} minutter. Da virket ikke varslene.`);if(stemme)snakk(si2(`Siden var skjult i ${m} minutter. Da virket ikke varslene.`,EN.skjultE(m)),'vakt')}skjultFra=0;vaaken();lyd&&lyd.resume();if(tur&&!sim){tegn();if(na()-(tur.hentet||0)>36e5)frisk()}});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -358,7 +367,7 @@ $('nod').onclick=nod;$('nodlukk').onclick=()=>$('noddlg').close();$('nodkopi').o
 
 // --- inngang for en stemmeassistent, for eksempel Grok. Se OVERLEVERING.md. Ingenting sendes ut herfra av seg selv.
 const kort=q=>({hva:q.note?q.fet:NAVN[q.type],sted:q.note?q.tekst:stedFor(q),omKm:+q.avst.toFixed(1),kl:kl(q.tid),lengdeKm:q.til?+(q.til-Math.max(q.fra??q.km,q.km)).toFixed(1):null});
-window.kjorevaer={versjon:16,
+window.kjorevaer={versjon:17,
   status:()=>({kjorer:!!(der&&der.pa),simulering:!!sim,tur:tur?tur.navn:null,kmIgjen:tur&&der&&der.pa?+(tur.L.at(-1)[2]-der.km).toFixed(1):null,framme:tur&&tur.P.at(-1).tid?kl(tur.P.at(-1).tid):null,utsattNaa:akt.map(z=>({hva:tittel(z),igjenKm:der?+(z.til-der.km).toFixed(1):null})),raad:raad(akt.map(z=>z.type)),varslerVirker:vakt!=null&&!mistet,vaerHentet:tur&&tur.hentet?kl(tur.hentet):null}),
   foran:(antall=5)=>N.slice(0,antall).map(kort),
   veier:()=>tur&&tur.vei?{sjekket:tur.vei.tid?kl(tur.vei.tid):null,feil:!!tur.vei.feil,meldinger:tur.vei.M.map(m=>({hva:veiTit(m),sted:m.sted,tekst:m.tekst,km:+m.km.toFixed(1),sikker:!m.usikker}))}:null,

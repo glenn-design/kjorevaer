@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="nb"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kjørevær</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#ffd21a"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="leaflet.css?v=16"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="leaflet.css?v=17"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14181a);--ink:light-dark(#14181a,#f2f2ee);--dim:light-dark(#565d61,#aab0b3);--rule:light-dark(#d9dbd8,#363c40);--skilt:#ffd21a;--sno:light-dark(#9c1481,#e277cc);--glatt:light-dark(#d4311c,#ff7a62);--vind:light-dark(#8a5a00,#e8b04a);--take:light-dark(#6f6489,#b3a4d1);--regn:light-dark(#1458b8,#6a9cf2);--lett:light-dark(#4aa3dd,#86c3ee);--fint:light-dark(#2e9152,#62bd83)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -65,7 +65,7 @@ header,#simfelt,#veier,#vakt,#varsel{padding-right:76px!important}
 <div id="bilde" role="alert" hidden><b id="bmotiv"></b><div><i></i><span id="btit"></span><p id="braad"></p><small>Trykk for å lukke</small></div></div>
 <div id="pausefelt" hidden></div>
 <div id="grokfelt" role="status" hidden><b>Grok</b> <span id="groktekst"></span></div>
-<main><div class="kn" id="bunn"><button id="nod">Nød</button><button id="pos" aria-pressed="false">Start turen</button><button id="stemme" aria-pressed="false">Lyd og varsler</button><button id="spor" aria-pressed="false" hidden>Spør Grok</button><button id="koble" hidden>Koble til Grok</button><button id="plan" hidden>Tilbake til planlagt rute</button></div><div class="kn" id="flere"><button id="simuler" hidden>Simuler nå</button><button id="ny">Ny rute</button><button id="hele">Hele ruten</button><button id="loggknapp">Logg</button></div>
+<main><div class="kn" id="bunn"><button id="nod">Nød</button><button id="pos" aria-pressed="false">Start turen</button><button id="stemme" aria-pressed="false">Lyd og varsler</button><button id="spor" aria-pressed="false" hidden>Spør Grok</button><button id="koble" hidden>Koble til Grok</button><button id="plan" hidden>Tilbake til planlagt rute</button></div><div class="kn" id="flere"><button id="simuler" hidden>Simuler nå</button><button id="ny">Ny rute</button><button id="hele">Hele ruten</button><button id="kartned" hidden>Lagre kartet</button><button id="loggknapp">Logg</button></div>
 <div id="koblefelt" hidden><b id="koblekode"></b><p id="kobleinfo" role="status"></p></div>
 <p id="bilstatus" class="dim" hidden></p>
 <p id="melding" class="dim" role="status"></p>
@@ -80,4 +80,4 @@ header,#simfelt,#veier,#vakt,#varsel{padding-right:76px!important}
 <label for="via">Innom (valgfritt)</label><input id="via" autocomplete="off"><div class="f" id="f-via"></div>
 <div id="nårBoks"><label for="naar">Avreise</label><input id="naar" type="datetime-local"></div>
 <p id="dfeil" role="alert"></p><div class="kn"><button class="fyll" id="lag">Lag rute</button><button type="button" id="avbryt">Avbryt</button></div></form></dialog>
-<script src="leaflet.js?v=16"></script><script type="module" src="app.js?v=16"></script></body></html>
+<script src="leaflet.js?v=17"></script><script type="module" src="app.js?v=17"></script></body></html>
