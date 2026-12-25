@@ -38,7 +38,9 @@ En egen, privat server holder xAI-nøkkelen, krever en tilgangskode og har tak p
 
 Norsk står ikke på xAIs liste over støttede språk, så uttalen må høres før Grok får lese varslene.
 
-Grok i Teslaen kan bruke koblinger som er lagt til på Grok-kontoen. Den private serveren har en MCP-adresse for det, med de samme fire opplysningene: status, foran, veier og neste pause. Siden melder inn turen hvert minutt mens «Start turen» er på. Grok i bilen svarer på spørsmål, men kan ikke si fra av seg selv. Varslene kommer derfor fortsatt fra siden.
+Grok i Teslaen bruker en kobling (MCP) på den private serveren. Serveren regner ut turen selv med de samme reglene som siden: vær, ulykkesstrekninger, veimeldinger og pauser. Den trenger ikke mobilen.
+
+Siden kan også være skjermen i bilen. Den kobles til med en kode som sjåføren sier til Grok, eller med en engangslenke Grok åpner i nettleseren. Da spør siden serveren hvert fjerde sekund hvilken tur som gjelder og hva som skal vises, og melder inn hvor langt bilen er kommet. Har nettleseren ikke posisjon, følger kartet det Grok vet, og sier fra om det.
 
 ## Regler som må beholdes
 
