@@ -4,12 +4,12 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const n0=v=>String(Math.round(v)).replace('-','−').replace(/^−0$/,'0'),n1=v=>v.toFixed(1).replace('.',','),km=k=>k<10?n1(k):n0(k);
 const om=(m,avreise)=>m<1?(avreise?'fra start':'nå'):avreise?`${n0(m)} min etter avreise`:`om ${n0(m)} min`;
 /** Vekt i overskriften: stengt vei, meldt ulykke, fare her og nå, andre meldinger, vær, ulykkesstrekning, sol, pause, annet. */
-const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:e.vaer&&e.naa?2:e.lav?4.5:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
+const vekt=e=>e.slag==='stengt'?0:e.slag==='hendelse'?(e.alvor?1:e.vaer&&e.naa?2:e.lav?6.5:3):e.slag==='vaer'?(e.naa?2:4):{ulykke:5,sol:6,pause:7}[e.slag]??8;
 /** s: {t0, slutt, km0, km1, P:[{w}], hull, E:[{slag,tit,sub,raad,t,til,km,kmTil,alvor,usikker}], kilder:[{navn,st,tekst}], pos} -> det som vises. */
 export function briefing(s){const K=s.kilder||[],venter=K.filter(k=>k.st==='venter'),feil=K.filter(k=>k.st==='feil');
   if(!s.pos)return{klar:false,E:[],flere:0,K,tit:s.sent?'Finner ikke posisjonen':'Finner posisjonen',sub:s.sent?'Uten den vet ikke siden hva som venter den neste timen.':'Så regnes den neste timen ut.',hoyt:false,M:null,venter:true};
   const alle=(s.E||[]).filter(e=>e.slag==='stengt'||e.t<s.t0+TIME).map(e=>({...e,min:Math.max(0,(e.t-s.t0)/6e4),naa:e.t-s.t0<3e4})).map(e=>({...e,v:vekt(e)}));
-  const E=[...alle].sort((a,b)=>a.v-b.v||a.t-b.t).slice(0,MAKS).sort((a,b)=>a.t-b.t).map((e,i)=>({...e,nr:i+1})),topp=[...E].sort((a,b)=>a.v-b.v||a.t-b.t)[0],fare=topp&&topp.v<=6;
+  const E=[...alle].sort((a,b)=>a.v-b.v||a.t-b.t).slice(0,MAKS).sort((a,b)=>a.t-b.t).map((e,i)=>({...e,nr:i+1})),topp=[...E].sort((a,b)=>a.v-b.v||a.t-b.t)[0],fare=topp&&topp.v<=6.5;
   const W=(s.P||[]).map(p=>p.w).filter(Boolean),tall=(f,g)=>{const A=W.map(f).filter(v=>v!=null&&!isNaN(v));return A.length?g(...A):null};
   const M=W.length?{tMin:tall(w=>w.t,Math.min),tMaks:tall(w=>w.t,Math.max),kast:tall(w=>w.g,Math.max),vind:tall(w=>w.v,Math.max),mm:tall(w=>w.mm/(w.h||1),Math.max)}:null;
   const mangler=feil.map(k=>k.navn).concat(s.hull&&!feil.some(k=>k.navn==='Vær')?['Vær for deler av timen']:[]),huller=mangler.length?`Mangler: ${mangler.join(', ').toLowerCase()}.`:'';
@@ -19,7 +19,7 @@ export function briefing(s){const K=s.kilder||[],venter=K.filter(k=>k.st==='vent
   else{tit='Ingen meldte farer den neste timen';sub='Kjør etter forholdene. Det kan være glatt uten at det er meldt.'}
   return{klar:!venter.length,avreise:!!s.avreise,E,flere:alle.length-E.length,K,tit,sub,huller:venter.length&&!fare?'':huller,hoyt:!!fare,rod:!!topp&&(topp.v<=2||topp.v===4),topp:fare?topp:null,M,venter:venter.length>0}}
 /** Én kort opplesing. Bare det viktigste, og aldri at det er trygt. */
-export function tale(b,en,navnE=e=>e.titE||e.tit){if(!b.M&&!b.E.length&&!b.klar)return'';const T=b.E.filter(e=>e.v<=6).sort((a,c)=>a.v-c.v||a.t-c.t).slice(0,2).sort((a,c)=>a.t-c.t),m=e=>Math.max(1,Math.round(e.min)),A=b.avreise,g=x=>x<0?`minus ${-x}`:String(x);
+export function tale(b,en,navnE=e=>e.titE||e.tit){if(!b.M&&!b.E.length&&!b.klar)return'';const T=b.E.filter(e=>e.v<=6.5).sort((a,c)=>a.v-c.v||a.t-c.t).slice(0,2).sort((a,c)=>a.t-c.t),m=e=>Math.max(1,Math.round(e.min)),A=b.avreise,g=x=>x<0?`minus ${-x}`:String(x);
   const k=b.M&&b.M.tMin!=null?Math.round(b.M.tMin):null;
   if(en)return['Briefing for the next hour.',...(T.length?T.map(e=>`${e.usikker?'Possibly on your road: ':''}${navnE(e)}${e.fast?'':' '+(e.naa?(A?'from the start':'here now'):e.langt?'further ahead':A?`about ${m(e)===1?'one minute':m(e)+' minutes'} after departure`:`in about ${m(e)===1?'one minute':m(e)+' minutes'}`)}.`):[b.huller?'Some data is missing, so pay extra attention.':'No hazards reported. Conditions can still change.']),k==null?'':`Lowest temperature ${g(k)} ${Math.abs(k)===1?'degree':'degrees'}.`,T.length&&b.huller?'Some data is missing.':''].filter(Boolean).join(' ');
   return['Dette venter den neste timen.',...(T.length?T.map(e=>`${e.usikker?'Kan gjelde dere: ':''}${e.tit}${e.fast?'':' '+(e.naa?(A?'fra start':'her nå'):e.langt?'lenger framme':A?`cirka ${m(e)===1?'ett minutt':m(e)+' minutter'} etter avreise`:`om cirka ${m(e)===1?'ett minutt':m(e)+' minutter'}`)}.`):[b.huller?'Noen data mangler, så følg ekstra godt med.':'Ingen farer er meldt. Forholdene kan likevel endre seg.']),k==null?'':`Kaldest ${g(k)} ${Math.abs(k)===1?'grad':'grader'}.`,T.length&&b.huller?'Noen data mangler.':''].filter(Boolean).join(' ')}

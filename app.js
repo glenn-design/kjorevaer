@@ -147,7 +147,7 @@ const paaEngelsk=()=>les('sprak')!=='no',si2=(no,en)=>paaEngelsk()?en:no;
 const dempMusikk=ms=>{try{const a=navigator.audioSession;if(!a||(grok&&grok.aktiv()))return;a.type='transient';clearTimeout(duckTm);duckTm=setTimeout(()=>{if(!(grok&&grok.aktiv()))a.type='auto'},ms)}catch{}};
 // Kritisk går foran: det avbryter annen tale, og annen tale venter til det er sagt.
 // på mobilen: be passasjeren åpne nettleseren i bilen når noe viktig meldes
-const snakk=(t,slag='beskjed',niv=VANLIG,egne=false)=>{if(!sim)briefTier();if(!bil&&slag==='beskjed'&&niv>=VIKTIG&&!t.endsWith(si2(AAPNE,EN.FAST.aapne)))t+=' '+si2(AAPNE,EN.FAST.aapne);if(!sim){const n=Date.now(),ms=1500+t.length*75+(egne&&annenStemme&&les('egneord')==='ja'?9000:0);if(niv<KRITISK&&taleNiv===KRITISK&&n<taleTil){setTimeout(()=>{if(stemme&&!sim)snakk(t,slag,niv,egne)},taleTil-n+200);return}if(niv===KRITISK&&taleNiv<KRITISK&&n<taleTil)ti();taleTil=Math.max(niv===KRITISK&&taleNiv===KRITISK?taleTil:0,n)+ms;taleNiv=niv;dempMusikk(taleTil-n+1500)}dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{Promise.resolve(annenStemme(t,slag,egne&&niv<KRITISK&&paaEngelsk())).then(ok=>{if(ok===false)nodstemme(t,niv,slag)},()=>nodstemme(t,niv,slag));return}catch{}}mobilstemme(t)};
+const snakk=(t,slag='beskjed',niv=VANLIG,egne=false)=>{if(!sim)briefTier();if(!bil&&slag==='beskjed'&&niv>=VIKTIG&&!t.endsWith(si2(AAPNE,EN.FAST.aapne)))t+=' '+si2(AAPNE,EN.FAST.aapne);if(!sim){const n=Date.now(),ms=1500+t.length*75+(egne&&annenStemme&&les('egneord')==='ja'?9000:0);if(niv<KRITISK&&taleNiv===KRITISK&&n<taleTil){setTimeout(()=>{if(stemme&&!sim)snakk(t,slag,niv,egne)},taleTil-n+200);return}if(niv===KRITISK&&taleNiv<KRITISK&&n<taleTil)ti();taleTil=Math.max(niv===KRITISK&&taleNiv===KRITISK?taleTil:0,n)+ms;taleNiv=niv;dempMusikk(taleTil-n+1500)}dispatchEvent(new CustomEvent('kjorevaer:beskjed',{detail:{slag,tekst:t,simulering:!!sim}}));if(annenStemme){try{const lest=Promise.resolve(annenStemme(t,slag,egne&&niv<KRITISK&&paaEngelsk()));leses++;lest.finally(()=>{leses--}).then(ok=>{if(ok===false)nodstemme(t,niv,slag)},()=>nodstemme(t,niv,slag));return}catch{}}mobilstemme(t)};
 // «varslene virker ikke» skal alltid høres: er Grok borte, leser mobilen, og kan den ikke det, plinger siden
 const nodstemme=(t,niv,slag)=>{if(slag==='vakt'){if('speechSynthesis'in window)mobilstemme(t);else pling(false);return}if(niv===KRITISK&&!(grok&&grok.reserve()))mobilstemme(t)};
 const mobilstemme=t=>{if(!('speechSynthesis'in window))return;const u=new SpeechSynthesisUtterance(t);const en=paaEngelsk();u.lang=en?'en-GB':'nb-NO';const v=speechSynthesis.getVoices().find(v=>(en?/^en/i:/^(nb|no)/i).test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)};
@@ -317,7 +317,7 @@ function innkommet(M){if(sim&&(M||[]).some(m=>m.niv===KRITISK&&!innSett.includes
 let BR=null,brief=null;import('./brief.js?v=21').then(m=>{BR=m}).catch(()=>{});
 const ferskPos=()=>!!(der&&der.pa)&&!mistet&&na()-der.tid<12e4;
 const briefKilder=()=>{const t=Date.now(),v=tur.vei,min=x=>{const m=Math.round((t-x)/6e4);return m<1?'nå':m<60?`${m} min`:`${Math.floor(m/60)} t ${m%60} min`},G=!!grokOppsett(),K=[];
-  K.push(ferskPos()?{navn:'Posisjon',st:'ok',tekst:`±${n0(der.noy||0)} m`}:{navn:'Posisjon',st:t-brief.fra>2e4?'feil':'venter',tekst:t-brief.fra>2e4?'mangler':'søker'});
+  K.push(ferskPos()?{navn:'Posisjon',st:'ok',tekst:tjenerTid>egenTid&&Date.now()-tjenerTid<12e4?'beregnet':`±${n0(der.noy||0)} m`}:{navn:'Posisjon',st:t-brief.fra>2e4?'feil':'venter',tekst:t-brief.fra>2e4?'mangler':'søker'});
   K.push(!tur.hentet?{navn:'Vær',st:tur.travel||tur.vaerTravel||t-brief.fra<15e3?'venter':'feil',tekst:tur.travel||tur.vaerTravel||t-brief.fra<15e3?'henter':'mangler'}:{navn:'Vær',st:t-tur.hentet>54e5||tur.mangler?'feil':'ok',tekst:t-tur.hentet>54e5?min(tur.hentet)+', gammelt':tur.mangler?'delvis gammelt':min(tur.hentet)});
   if(tur.fareFeil)K.push({navn:'Farevarsler',st:'feil',tekst:'mangler'});
   K.push(v&&v.feil?{navn:'Vegvesenet',st:'feil',tekst:'mangler'}:v&&v.tid?{navn:'Vegvesenet',st:t-v.tid>15e5?(tur.veiTravel&&t-brief.fra<2e4?'venter':'feil'):'ok',tekst:min(v.tid)}:{navn:'Vegvesenet',st:t-brief.fra>3e4?'feil':'venter',tekst:t-brief.fra>3e4?'mangler':'sjekker'});
@@ -343,9 +343,10 @@ function tegnBrief(){if(!brief)return;const s=briefData(),b=BR.briefing(s);brief
   if(b.topp)b.E.forEach(e=>{e.topp=e.nr===b.topp.nr});const K=$('brkart'),B=Math.max(300,K.clientWidth),H=Math.max(180,K.clientHeight);settInn('brkart',s.pos?BR.sporkart({L:s.L,E:b.E,merker:s.merker,B,H}):'<p class="tomt">Kartet tegnes når posisjonen er funnet.</p>');
   settInn('brmaal',s.pos?BR.maalere(b.M):'');settInn('brliste',BR.funnliste(b,kl));settInn('brkilder',BR.kilder(b.K));$('brlyd').hidden=!stemme||!!lyd&&lyd.state==='running';
   if(!b.venter&&!brief.klar)brief.klar=Date.now()}
-let briefTale=0,briefSist=0,ventBrief=null;
+// leses: beskjeder Grok ennå ikke har lest ferdig. Briefingen leses bare når ingen andre venter, så den aldri kan ta med seg en viktig beskjed når den stoppes
+let leses=0,briefTale=0,briefSist=0,ventBrief=null;
 // opplesingen av briefingen viker for alt annet som skal sies
-const briefTier=()=>{if(briefTale&&briefTale===taleTil&&Date.now()<taleTil){ti();taleTil=0;taleNiv=0}briefTale=0};
+const briefTier=()=>{if(briefTale&&briefTale===taleTil){ti();taleTil=0;taleNiv=0}briefTale=0};
 function lukkBrief(ferdig){if(!brief)return;clearInterval(brief.tm);brief=null;$('brief').hidden=true;if(ferdig!==true)briefTier()}
 /** Rød fare eller manglende posisjon går foran. Briefingen kommer når det er over, innen et kvarter. */
 const utsettBrief=()=>{if(brief)ventBrief={tit:brief.tit,t:Date.now()};lukkBrief()};
@@ -353,7 +354,7 @@ function briefEtter(){if(!ventBrief||brief||sim)return;if(Date.now()-ventBrief.t
 /** Åpner briefingen. Gir false når den ikke kan vises, så den som spør kan vise det gamle i stedet. */
 function visBrief(tit,lese=true){if(!BR||!$('brief')||!tur||sim||document.hidden||document.querySelector('dialog[open]'))return false;if(lese&&akt.length){ventBrief={tit,t:Date.now()};return false}lukkBrief();ventBrief=null;if(lese)briefSist=Date.now();brief={fra:Date.now(),tit,klar:0,sett:0,lest:!lese};$('brkart').classList.add('ny');
   try{$('brief').hidden=false;tegnBrief();let sist=Date.now();brief.tm=setInterval(()=>{try{const t=Date.now(),d=t-sist;sist=t;if(!brief)return;if(sim||!tur)return lukkBrief();tegnBrief();if(!$('bilde').hidden)return;if(brief.klar)brief.sett+=d;
-      if(!brief.lest&&stemme&&t>taleTil+400&&(brief.klar?t-brief.klar>1200:t-brief.fra>3e4)&&ferskPos()){brief.lest=true;const x=BR.tale(brief.b,paaEngelsk());if(x){snakk(x);briefTale=taleTil;brief.sett=Math.min(brief.sett,4e3)}}
+      if(!brief.lest&&stemme&&!leses&&t>taleTil+400&&(brief.klar?t-brief.klar>1200:t-brief.fra>3e4)&&ferskPos()){brief.lest=true;const x=BR.tale(brief.b,paaEngelsk());if(x){snakk(x);briefTale=taleTil;brief.sett=Math.min(brief.sett,4e3)}}
       if(t-brief.fra>2e3&&brief.b.E.length)$('brkart').classList.remove('ny');if(brief.sett>BRTID||t-brief.fra>75e3)lukkBrief(true);else if(!ferskPos()&&t-brief.fra>35e3&&!brief.b.E.length)utsettBrief()}catch(e){lukkBrief()}},1000);return true}catch(e){lukkBrief();return false}}
 const BRTID=2e4,fortsettBrief=()=>Date.now()-briefSist>3e5&&visBrief('Turen fortsetter');addEventListener('keydown',e=>{if(e.key==='Escape')lukkBrief()});if($('brief'))$('brief').onclick=()=>lukkBrief();if($('timen'))$('timen').onclick=e=>{e.stopPropagation();if(!visBrief('Den neste timen',false))$('melding').textContent='Fikk ikke vist den neste timen akkurat nå.'};
 
