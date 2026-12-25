@@ -27,7 +27,7 @@ export function lagGrok({oppsett,lydkort,verktoy,kall,vis,stille=45e3,maks=3e5})
     try{const a=await vaken();if(!a)throw Object.assign(new Error('lyd'),{aarsak:'nett'});if(!navigator.mediaDevices)throw Object.assign(new Error('mik'),{aarsak:'mikrofon'});
       const nokkel=post('/sesjon',{},12000);nokkel.catch(()=>{});try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
       let str;try{str=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch{throw Object.assign(new Error('mik'),{aarsak:'mikrofon'})}
-      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=9');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
+      if(S!==s){str.getTracks().forEach(t=>t.stop());return}s.str=str;const{token}=await nokkel;if(!a.mikKlar)a.mikKlar=a.audioWorklet.addModule('mik.js?v=10');await a.mikKlar.catch(e=>{a.mikKlar=null;throw e});if(S!==s)return;
       const ws=s.ws=new WebSocket('wss://api.grok.com/v1/realtime?model=grok-voice-latest',['xai-client-secret.'+token]),send=o=>{if(ws.readyState===1)ws.send(JSON.stringify(o))};
       const frist=setTimeout(()=>{if(S===s&&!s.klar)lukk(AARSAK.nett)},10000);
       ws.onopen=()=>send({type:'session.update',session:{instructions:INSTRUKS,voice:'eve',reasoning:{effort:'none'},turn_detection:{type:'server_vad'},tools:verktoy(),audio:{input:{format:{type:'audio/pcm',rate:16000}},output:{format:{type:'audio/pcm',rate:24000}}}}});

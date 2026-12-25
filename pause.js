@@ -1,5 +1,5 @@
 // Pauser: toalett og drikke omtrent hvert 45. minutt, og lengre hvil etter to timer. Ren utregning.
-import {naermest} from './logikk.js?v=9';
+import {naermest} from './logikk.js?v=10';
 export const HVER=45,HVIL=115,VARSEL=6; // minutter
 // Rasteplass med adkomst fra én retning må ligge på høyre side i kjøreretningen
 const hoyre=(L,km,s)=>{let i=L.findIndex(p=>p[2]>=km);i=Math.max(1,i<0?L.length-1:i);let j=i;while(j>1&&km-L[j-1][2]<.1)j--;const a=L[j-1],b=L[Math.min(L.length-1,i+1)],c=Math.cos(a[0]*Math.PI/180);return(b[1]-a[1])*c*(s[0]-a[0])-(b[0]-a[0])*(s[1]-a[1])*c<0};

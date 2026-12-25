@@ -38,7 +38,7 @@ En egen, privat server holder xAI-nøkkelen, krever en tilgangskode og har tak p
 
 Norsk står ikke på xAIs liste over støttede språk, så uttalen må høres før Grok får lese varslene.
 
-Dette gjelder ikke Grok som er innebygd i bilen. Vi har ikke funnet dokumentasjon på at den kan kobles til en nettside.
+Grok i Teslaen kan bruke koblinger som er lagt til på Grok-kontoen. Den private serveren har en MCP-adresse for det, med de samme fire opplysningene: status, foran, veier og neste pause. Siden melder inn turen hvert minutt mens «Start turen» er på. Grok i bilen svarer på spørsmål, men kan ikke si fra av seg selv. Varslene kommer derfor fortsatt fra siden.
 
 ## Regler som må beholdes
 
